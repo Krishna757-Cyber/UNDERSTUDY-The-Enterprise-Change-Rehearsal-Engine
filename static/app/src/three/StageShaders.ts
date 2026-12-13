@@ -156,18 +156,118 @@ export const NEBULA_SKY_FRAGMENT = `
     return v;
   }
 
+  float starHash(vec3 p) {
+    p = fract(p * vec3(443.897, 441.423, 437.195));
+    p += dot(p, p.yzx + 19.19);
+    return fract((p.x + p.y) * p.z);
+  }
+
   void main() {
     vec3 d = normalize(vDir);
-    float horizon = smoothstep(-0.15, 0.38, d.y);
-    float band = fbm(d * 2.4 + vec3(uTime * 0.012, 0.0, uTime * 0.008));
-    float wisp = pow(clamp(band, 0.0001, 1.0), 2.4);
+    float skyMask = smoothstep(-0.16, 0.24, d.y);
+    float bandA = fbm(d * 2.5 + vec3(uTime * 0.009, 0.0, uTime * 0.006));
+    float bandB = fbm(d * 4.2 - vec3(0.0, uTime * 0.008, uTime * 0.01));
+    float wispA = pow(clamp(bandA, 0.0001, 1.0), 2.1);
+    float wispB = pow(clamp(bandB, 0.0001, 1.0), 3.2);
 
-    vec3 voidBg = vec3(0.0015, 0.0023, 0.0056); // linear #05070C
-    vec3 nebulaBlue = vec3(0.006, 0.022, 0.058);
-    vec3 nebulaCyan = vec3(0.008, 0.042, 0.088);
+    vec3 voidBg = vec3(0.0018, 0.0024, 0.0065);
+    vec3 leftViolet = vec3(0.18, 0.03, 0.44);
+    vec3 rightCyan = vec3(0.02, 0.16, 0.48);
+    vec3 goldDust = vec3(0.28, 0.10, 0.02);
 
-    vec3 col = mix(voidBg, voidBg + nebulaBlue * wisp + nebulaCyan * pow(clamp(band, 0.0001, 1.0), 4.0) * 0.6, horizon);
+    float lrBlend = smoothstep(-0.75, 0.75, d.x);
+    vec3 nebColor = mix(leftViolet, rightCyan, lrBlend);
+
+    // Subtle crisp starfield points
+    vec3 starCell = floor(d * 190.0);
+    float sVal = starHash(starCell);
+    float star = smoothstep(0.992, 0.9995, sVal) * (0.45 + 0.55 * sin(uTime * 1.6 + sVal * 62.8));
+
+    // Distant ringed planet on upper right horizon
+    vec3 pDir = normalize(vec3(0.68, 0.23, -0.69));
+    float pDist = length(d - pDir);
+    float planet = 1.0 - smoothstep(0.048, 0.053, pDist);
+    float planetShade = clamp(dot(normalize(d - pDir + vec3(0.02, 0.015, 0.0)), vec3(-0.6, 0.5, 0.6)) + 0.5, 0.1, 1.0);
+    vec3 rp = d - pDir;
+    float ringPlane = abs(rp.y * 2.8 - rp.x * 0.95);
+    float ringRad = length(rp);
+    float satRing = (1.0 - smoothstep(0.006, 0.012, ringPlane)) * smoothstep(0.058, 0.068, ringRad) * (1.0 - smoothstep(0.098, 0.112, ringRad));
+
+    // Dark cosmic ridge silhouettes along horizon edges
+    float ridgeH = 0.03 + 0.085 * fbm(vec3(d.x * 5.0, 1.2, d.z * 5.0)) * pow(clamp(abs(d.x), 0.0001, 1.0), 1.4);
+    float ridgeMask = 1.0 - smoothstep(ridgeH - 0.01, ridgeH + 0.01, d.y);
+
+    vec3 col = voidBg + nebColor * (wispA * 0.68 + wispB * 0.45) * skyMask;
+    col += goldDust * wispB * (1.0 - skyMask * 0.4) * 0.35;
+    col += vec3(0.75, 0.88, 1.0) * star * skyMask * 0.72;
+    col += vec3(0.18, 0.42, 0.85) * planet * planetShade * 0.55;
+    col += vec3(0.32, 0.66, 0.98) * satRing * 0.38;
+    col = mix(col, voidBg * 0.7 + vec3(0.008, 0.014, 0.038) * wispB, ridgeMask * 0.82 * step(d.y, 0.16));
+
     gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+export const TRUSS_RING_VERTEX = `
+  varying vec3 vLocalPos;
+  varying vec3 vNormalDir;
+  void main() {
+    vLocalPos = position;
+    vNormalDir = normalize(normalMatrix * normal);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const TRUSS_RING_FRAGMENT = `
+  uniform float uTime;
+  varying vec3 vLocalPos;
+  varying vec3 vNormalDir;
+  void main() {
+    float ang = atan(vLocalPos.y, vLocalPos.x);
+    float wave = 0.5 + 0.5 * sin(ang * 2.0 + uTime * 0.45);
+    vec3 cyanCol = vec3(0.18, 0.84, 1.0);
+    vec3 violetCol = vec3(0.68, 0.34, 1.0);
+    vec3 base = mix(cyanCol, violetCol, wave);
+    float rim = 0.55 + 0.45 * abs(vNormalDir.z);
+    float pulse = 0.92 + 0.16 * sin(ang * 6.0 - uTime * 1.4);
+    gl_FragColor = vec4(base * (1.28 * rim * pulse), 1.0);
+  }
+`;
+
+export const HOLO_PANEL_VERTEX = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+export const HOLO_PANEL_FRAGMENT = `
+  uniform float uTime;
+  uniform float uTint;
+  varying vec2 vUv;
+  void main() {
+    vec2 uv = vUv;
+    float edgeX = smoothstep(0.0, 0.035, uv.x) * (1.0 - smoothstep(0.965, 1.0, uv.x));
+    float edgeY = smoothstep(0.0, 0.05, uv.y) * (1.0 - smoothstep(0.95, 1.0, uv.y));
+    float frame = (1.0 - edgeX * edgeY);
+
+    // Subtle animated spectral bars inside holographic window
+    float cols = 12.0;
+    float cid = floor(uv.x * cols);
+    float colFrac = fract(uv.x * cols);
+    float barH = 0.18 + 0.48 * fract(sin(cid * 12.9898 + uTint * 7.1) * 43758.5453) * (0.75 + 0.25 * sin(uTime * 1.3 + cid));
+    float inBar = step(0.22, colFrac) * step(colFrac, 0.78) * step(0.16, uv.y) * step(uv.y, 0.16 + barH);
+
+    // Header bar
+    float headerBar = step(0.84, uv.y) * step(uv.y, 0.90) * step(0.08, uv.x) * step(uv.x, 0.62);
+    float scan = 0.85 + 0.15 * sin(uv.y * 85.0 - uTime * 2.0);
+
+    vec3 tintCol = mix(vec3(0.22, 0.82, 1.0), vec3(0.65, 0.45, 1.0), uTint);
+    vec3 bg = vec3(0.02, 0.04, 0.10) * 0.55;
+    vec3 col = bg + tintCol * (frame * 0.85 + inBar * 0.52 + headerBar * 0.45) * scan;
+    float alpha = clamp(0.16 + frame * 0.48 + inBar * 0.36 + headerBar * 0.32, 0.0, 0.68);
+    gl_FragColor = vec4(col, alpha);
   }
 `;
 

@@ -11,6 +11,8 @@ import {
   lodSegments,
 } from './StageGeometry';
 import {
+  HOLO_PANEL_FRAGMENT,
+  HOLO_PANEL_VERTEX,
   NEBULA_SKY_FRAGMENT,
   NEBULA_SKY_VERTEX,
   SPOT_CONE_FRAGMENT,
@@ -19,6 +21,8 @@ import {
   STAGE_FLOOR_VERTEX,
   STAGE_HAZE_FRAGMENT,
   STAGE_HAZE_VERTEX,
+  TRUSS_RING_FRAGMENT,
+  TRUSS_RING_VERTEX,
 } from './StageShaders';
 
 export function buildCurvedEdgePoints(
@@ -173,7 +177,7 @@ const BackstageNebulaDome: React.FC = () => {
   });
   return (
     <mesh>
-      <sphereGeometry args={[46, 28, 18]} />
+      <sphereGeometry args={[46, 32, 20]} />
       <shaderMaterial
         ref={matRef}
         vertexShader={NEBULA_SKY_VERTEX}
@@ -183,6 +187,51 @@ const BackstageNebulaDome: React.FC = () => {
         depthWrite={false}
       />
     </mesh>
+  );
+};
+
+const AmbientHoloPanels: React.FC = () => {
+  const leftMatRef = useRef<THREE.ShaderMaterial>(null);
+  const rightMatRef = useRef<THREE.ShaderMaterial>(null);
+  const leftUni = useMemo(() => ({ uTime: { value: 0 }, uTint: { value: 0.2 } }), []);
+  const rightUni = useMemo(() => ({ uTime: { value: 0 }, uTint: { value: 0.82 } }), []);
+
+  useFrame(({ clock }) => {
+    if (leftMatRef.current?.uniforms.uTime)
+      leftMatRef.current.uniforms.uTime.value = clock.elapsedTime;
+    if (rightMatRef.current?.uniforms.uTime)
+      rightMatRef.current.uniforms.uTime.value = clock.elapsedTime;
+  });
+
+  return (
+    <group>
+      <mesh position={[-10.4, 3.8, -3.2]} rotation={[0.04, 0.52, 0]}>
+        <planeGeometry args={[3.4, 2.05]} />
+        <shaderMaterial
+          ref={leftMatRef}
+          vertexShader={HOLO_PANEL_VERTEX}
+          fragmentShader={HOLO_PANEL_FRAGMENT}
+          uniforms={leftUni}
+          transparent
+          depthWrite={false}
+          side={THREE.DoubleSide}
+          blending={THREE.AdditiveBlending}
+        />
+      </mesh>
+      <mesh position={[10.4, 3.8, -3.2]} rotation={[0.04, -0.52, 0]}>
+        <planeGeometry args={[3.4, 2.05]} />
+        <shaderMaterial
+          ref={rightMatRef}
+          vertexShader={HOLO_PANEL_VERTEX}
+          fragmentShader={HOLO_PANEL_FRAGMENT}
+          uniforms={rightUni}
+          transparent
+          depthWrite={false}
+          side={THREE.DoubleSide}
+          blending={THREE.AdditiveBlending}
+        />
+      </mesh>
+    </group>
   );
 };
 
@@ -520,6 +569,8 @@ export const StageArchitecture: React.FC<{
 }) => {
   const floorMatRef = useRef<THREE.ShaderMaterial>(null);
   const hazeMatRef = useRef<THREE.ShaderMaterial>(null);
+  const trussMatRef = useRef<THREE.ShaderMaterial>(null);
+  const trussUni = useMemo(() => ({ uTime: { value: 0 } }), []);
 
   const daisSegs = lodSegments(qualityTier, 56);
   const trussSegs = lodSegments(qualityTier, 84);
@@ -581,12 +632,16 @@ export const StageArchitecture: React.FC<{
       if (hu.uTime) hu.uTime.value = clock.elapsedTime;
       hu.uColor?.value.set(gradeRef.current.accentColor);
     }
+    if (trussMatRef.current?.uniforms.uTime) {
+      trussMatRef.current.uniforms.uTime.value = clock.elapsedTime;
+    }
   });
 
   return (
     <group>
       <BackstageStudioEnv />
       <BackstageNebulaDome />
+      {renderSpotCones && <AmbientHoloPanels />}
       <DottedRigDrops />
 
       {/* Procedural linear-obsidian backstage deck with concentric cue rings */}
@@ -720,23 +775,22 @@ export const StageArchitecture: React.FC<{
       {/* Overhead Circular Box-Truss Ring (y = 6.25, r = 7.8) with 24 instanced diagonals */}
       <group position={[0, 6.25, 0]}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[7.8, 0.065, 10, trussSegs]} />
-          <meshStandardMaterial
-            color="#4B72B0"
-            emissive="#2588FF"
-            emissiveIntensity={0.78}
-            metalness={0.86}
-            roughness={0.18}
+          <torusGeometry args={[7.8, 0.068, 12, trussSegs]} />
+          <shaderMaterial
+            ref={trussMatRef}
+            vertexShader={TRUSS_RING_VERTEX}
+            fragmentShader={TRUSS_RING_FRAGMENT}
+            uniforms={trussUni}
           />
         </mesh>
         <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.26, 0]}>
-          <torusGeometry args={[7.55, 0.04, 8, trussSegs]} />
+          <torusGeometry args={[7.55, 0.042, 10, trussSegs]} />
           <meshStandardMaterial
-            color="#5582C8"
-            emissive="#36D9FF"
-            emissiveIntensity={0.58}
-            metalness={0.84}
-            roughness={0.2}
+            color="#659BFF"
+            emissive="#8B5CF6"
+            emissiveIntensity={0.72}
+            metalness={0.86}
+            roughness={0.18}
           />
         </mesh>
         <TrussLatticeRing />

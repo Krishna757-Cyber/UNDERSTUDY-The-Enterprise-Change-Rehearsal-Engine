@@ -307,7 +307,7 @@ function StageSceneContent({
 
     if (typeof storyProgress === 'number') {
       const p = storyProgress;
-      const angle = -0.35 + p * 1.15;
+      const angle = -0.06 + p * 0.92;
       const radius = 19.6 - p * 4.8;
       camera.position.lerp(
         targetCam.set(Math.sin(angle) * radius, 10.2 - p * 2.3, Math.cos(angle) * radius),
@@ -351,7 +351,7 @@ function StageSceneContent({
         let yPct = Math.min(82, Math.max(14, (-projVec.y * 0.5 + 0.5) * 100));
         const isPriority = n.id === selectedNodeId || n.id === hoveredId || n.kind === 'CORE';
         // Only mask non-priority labels inside the Story Mode card bounds so the Core and bottom seats stay visible
-        if (inStory && !isPriority && xPct - halfW < 40 && yPct > 28 && yPct < 65) {
+        if (inStory && !isPriority && xPct - halfW < 38 && yPct > 42 && yPct < 92) {
           el.style.opacity = '0';
           continue;
         }
@@ -662,20 +662,19 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '7px',
-                  background:
-                    'linear-gradient(135deg, rgba(12, 20, 38, 0.90), rgba(7, 11, 22, 0.92))',
-                  backdropFilter: 'blur(10px)',
+                  background: `linear-gradient(135deg, ${accentHex}2a, rgba(7, 11, 24, 0.90))`,
+                  backdropFilter: 'blur(12px)',
                   borderWidth: '1.5px',
                   borderStyle: n.state === 'GHOST' ? 'dashed' : 'solid',
                   borderColor: accentHex,
                   borderRadius: '999px',
-                  padding: '4px 11px',
+                  padding: '4px 12px',
                   color: '#F3F7FC',
                   fontFamily: 'var(--font-mono)',
                   fontSize: '10.5px',
                   letterSpacing: '0.02em',
                   whiteSpace: 'nowrap',
-                  boxShadow: `0 0 14px ${accentHex}44, inset 0 1px 0 rgba(255,255,255,0.14)`,
+                  boxShadow: `0 0 18px ${accentHex}55, inset 0 1px 0 rgba(255,255,255,0.22)`,
                   transition: 'border-color 150ms ease, box-shadow 150ms ease',
                 }}
               >

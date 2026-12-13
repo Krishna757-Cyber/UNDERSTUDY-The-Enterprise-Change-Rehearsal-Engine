@@ -1,11 +1,16 @@
 import React from 'react';
 import DOMPurify from 'dompurify';
 import {
+  Activity,
   AlertTriangle,
+  Box,
   CheckCircle2,
   CircleDashed,
+  Clock,
   Database,
+  Layers,
   OctagonAlert,
+  Rocket,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -100,6 +105,42 @@ export function VerdictChip({
   );
 }
 
+export function UnderstudyBrandMark() {
+  return (
+    <div className="cosmic-brand-mark" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <defs>
+          <linearGradient
+            id="usPrismGrad"
+            x1="2"
+            y1="2"
+            x2="22"
+            y2="22"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0%" stopColor="#F0ABFC" />
+            <stop offset="50%" stopColor="#A855F7" />
+            <stop offset="100%" stopColor="#38BDF8" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M12 2.5L21 19.5H3L12 2.5Z"
+          stroke="url(#usPrismGrad)"
+          strokeWidth="2"
+          strokeLinejoin="round"
+          fill="rgba(168, 85, 247, 0.22)"
+        />
+        <path
+          d="M12 8.2L16.4 16.5H7.6L12 8.2Z"
+          stroke="#F3F7FC"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </div>
+  );
+}
+
 export function CapabilityBadge({
   capability,
   state,
@@ -115,27 +156,188 @@ export function CapabilityBadge({
       : state === 'FALLBACK'
         ? 'var(--state-review)'
         : 'var(--state-insufficient)';
+  const rimAccent =
+    state === 'LIVE'
+      ? 'rgba(72, 217, 160, 0.7)'
+      : capability === 'TWG'
+        ? 'rgba(54, 217, 255, 0.65)'
+        : capability === 'LLM'
+          ? 'rgba(167, 139, 250, 0.65)'
+          : 'rgba(255, 181, 71, 0.68)';
+  const glowTint =
+    state === 'LIVE'
+      ? 'rgba(72, 217, 160, 0.2)'
+      : capability === 'TWG'
+        ? 'rgba(54, 217, 255, 0.16)'
+        : capability === 'LLM'
+          ? 'rgba(167, 139, 250, 0.18)'
+          : 'rgba(255, 181, 71, 0.18)';
   const Icon = state === 'LIVE' ? ShieldCheck : state === 'FALLBACK' ? ShieldAlert : Database;
 
   return (
     <span
       title={detail}
+      className="cosmic-cap-pill"
       style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '6px',
-        paddingInline: '8px',
-        paddingBlock: '3px',
-        borderRadius: '10px',
-        border: `1px solid ${color}`,
-        backgroundColor: 'var(--ink-850)',
-        fontSize: '11px',
+        borderColor: rimAccent,
+        boxShadow: `0 0 14px ${glowTint}, inset 0 1px 0 rgba(255, 255, 255, 0.14)`,
       }}
     >
       <Icon size={12} aria-hidden="true" style={{ color }} />
-      <span className="mono-id">{capability}</span>
-      <span style={{ color, fontWeight: 600 }}>{state}</span>
+      <span className="mono-id" style={{ fontWeight: 600 }}>
+        {capability}
+      </span>
+      <span style={{ color, fontWeight: 700, letterSpacing: '0.03em' }}>{state}</span>
+      <span
+        aria-hidden="true"
+        style={{
+          inlineSize: '6px',
+          blockSize: '6px',
+          borderRadius: '50%',
+          backgroundColor: color,
+          boxShadow: `0 0 8px ${color}`,
+        }}
+      />
     </span>
+  );
+}
+
+export function CosmicTelemetryDock({
+  progressTitle,
+  progressValue,
+  progressRatio,
+  scenariosCount,
+  scenariosTag,
+  risksCount,
+  risksTag,
+  risksState,
+  axisState,
+  axisLabel,
+  lastRunText,
+  ctaLabel,
+  onCta,
+  ctaDisabled,
+}: {
+  progressTitle: string;
+  progressValue: string;
+  progressRatio: number;
+  scenariosCount: number;
+  scenariosTag: string;
+  risksCount: number;
+  risksTag: string;
+  risksState: VerdictOverall | 'NOT_ASSESSED';
+  axisState: 'PASS' | 'REVIEW' | 'HOLD' | 'NOT_ASSESSED';
+  axisLabel: string;
+  lastRunText: string;
+  ctaLabel: string;
+  onCta: () => void;
+  ctaDisabled?: boolean;
+}) {
+  const clampedPct = Math.round(Math.max(0, Math.min(1, progressRatio)) * 100);
+  const riskColor = stateColorVar(risksState);
+  const axisColor = stateColorVar(axisState);
+
+  return (
+    <div className="telemetry-dock" role="region" aria-label="Change Rehearsal Telemetry">
+      <div className="telemetry-card">
+        <span className="telemetry-icon telemetry-icon-cyan" aria-hidden="true">
+          <Box size={15} />
+        </span>
+        <div style={{ minInlineSize: 0, flex: 1 }}>
+          <div className="telemetry-label">{progressTitle}</div>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '8px',
+            }}
+          >
+            <span className="telemetry-val tabular-data">{progressValue}</span>
+            <span className="mono-id" style={{ fontSize: '10px', color: '#93D5FF' }}>
+              {clampedPct}%
+            </span>
+          </div>
+          <div className="telemetry-progress-track" aria-hidden="true">
+            <div className="telemetry-progress-fill" style={{ inlineSize: `${clampedPct}%` }} />
+          </div>
+        </div>
+      </div>
+
+      <div className="telemetry-card">
+        <span className="telemetry-icon telemetry-icon-indigo" aria-hidden="true">
+          <Layers size={15} />
+        </span>
+        <div style={{ minInlineSize: 0 }}>
+          <div className="telemetry-label">Scenarios</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+            <span className="telemetry-val tabular-data">{scenariosCount}</span>
+            <span className="telemetry-badge telemetry-badge-mint">{scenariosTag}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="telemetry-card">
+        <span className="telemetry-icon telemetry-icon-rose" aria-hidden="true">
+          <AlertTriangle size={15} />
+        </span>
+        <div style={{ minInlineSize: 0 }}>
+          <div className="telemetry-label">Blockers</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+            <span className="telemetry-val tabular-data">{risksCount}</span>
+            <span className="telemetry-badge" style={{ borderColor: riskColor, color: '#F3F7FC' }}>
+              {risksTag}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="telemetry-card">
+        <span className="telemetry-icon telemetry-icon-mint" aria-hidden="true">
+          <Activity size={15} />
+        </span>
+        <div style={{ minInlineSize: 0 }}>
+          <div className="telemetry-label">Truth Axis</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <VerdictIcon state={axisState} size={13} />
+            <span
+              className="telemetry-val"
+              style={{
+                fontSize: '13px',
+                color: axisColor === 'var(--state-insufficient)' ? '#CBD5E1' : '#F3F7FC',
+              }}
+            >
+              {axisLabel}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="telemetry-card">
+        <span className="telemetry-icon telemetry-icon-slate" aria-hidden="true">
+          <Clock size={15} />
+        </span>
+        <div style={{ minInlineSize: 0 }}>
+          <div className="telemetry-label">Last Checked</div>
+          <div
+            className="telemetry-val"
+            style={{
+              fontSize: '12.5px',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {lastRunText}
+          </div>
+        </div>
+      </div>
+
+      <button type="button" className="btn-aurora-primary" onClick={onCta} disabled={ctaDisabled}>
+        <Rocket size={15} aria-hidden="true" />
+        <span>{ctaLabel}</span>
+      </button>
+    </div>
   );
 }
 

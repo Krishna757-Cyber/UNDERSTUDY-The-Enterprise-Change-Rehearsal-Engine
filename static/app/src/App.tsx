@@ -8,7 +8,9 @@ import {
   FolderKanban,
   Grid,
   Menu,
+  PlayCircle,
   PlaySquare,
+  Server,
   Scale,
   Settings,
   Sparkles,
@@ -19,6 +21,7 @@ import { STRINGS } from './i18n/en';
 import { useAppStore, type ScreenRoute } from './state/useAppStore';
 import {
   CapabilityBadge,
+  UnderstudyBrandMark,
   VerdictChip,
   formatCountdownDays,
 } from './components/BackstagePrimitives';
@@ -93,14 +96,13 @@ export const App: React.FC = () => {
       {/* Left Navigation Rail */}
       <nav
         aria-label="Primary Understudy Navigation"
+        className="cosmic-nav-rail"
         style={{
-          inlineSize: railCollapsed ? '64px' : '220px',
-          backgroundColor: 'var(--ink-950)',
-          borderInlineEnd: '1px solid rgba(150,185,235,0.12)',
+          inlineSize: railCollapsed ? '68px' : '226px',
           display: 'flex',
           flexDirection: 'column',
-          padding: '12px',
-          gap: '6px',
+          padding: '14px 12px',
+          gap: '5px',
           transition: 'inline-size var(--dur-200) var(--ease-out)',
         }}
       >
@@ -108,28 +110,37 @@ export const App: React.FC = () => {
           style={{
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBlockEnd: '10px',
+            justifyContent: railCollapsed ? 'center' : 'space-between',
+            marginBlockEnd: '12px',
+            gap: '8px',
           }}
         >
           {!railCollapsed && (
-            <div>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: '24px', lineHeight: 1 }}>
-                {STRINGS.appName}
-              </div>
-              <div className="cue-label" style={{ fontSize: '9px' }}>
-                Rehearsal Engine
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <UnderstudyBrandMark />
+              <div>
+                <div
+                  style={{ fontFamily: 'var(--font-display)', fontSize: '23px', lineHeight: 0.95 }}
+                >
+                  {STRINGS.appName}
+                </div>
+                <div
+                  className="cue-label"
+                  style={{ fontSize: '8.5px', color: '#A5B4FC', marginTop: '2px' }}
+                >
+                  Rehearsal Engine
+                </div>
               </div>
             </div>
           )}
           <button
             type="button"
-            className="btn"
+            className="cosmic-pill-btn"
             aria-label={railCollapsed ? 'Expand navigation' : 'Collapse navigation'}
             onClick={() => setRailCollapsed(!railCollapsed)}
             style={{ padding: '6px 8px' }}
           >
-            <Menu size={15} aria-hidden="true" />
+            <Menu size={14} aria-hidden="true" />
           </button>
         </div>
 
@@ -143,52 +154,85 @@ export const App: React.FC = () => {
               onClick={() => setRoute(item.route)}
               aria-current={active ? 'page' : undefined}
               title={item.label}
-              className="nav-rail-btn"
-              style={{
-                border: active ? '1px solid rgba(54,217,255,0.45)' : '1px solid transparent',
-                backgroundColor: active ? 'rgba(54,217,255,0.12)' : 'transparent',
-                color: active ? 'var(--text-100)' : 'var(--text-300)',
-                fontWeight: active ? 600 : 500,
-              }}
+              className={`nav-rail-btn ${active ? 'is-active' : ''}`}
             >
               <Icon size={16} aria-hidden="true" />
               {!railCollapsed && <span>{item.label}</span>}
             </button>
           );
         })}
+
+        {!railCollapsed && (
+          <div className="nav-cosmic-silhouette" aria-hidden="true">
+            <svg
+              width="100%"
+              height="104"
+              viewBox="0 0 200 104"
+              fill="none"
+              preserveAspectRatio="none"
+            >
+              <defs>
+                <radialGradient id="railGlowOrb" cx="44%" cy="54%" r="48%">
+                  <stop offset="0%" stopColor="#F0ABFC" stopOpacity="0.85" />
+                  <stop offset="45%" stopColor="#8B5CF6" stopOpacity="0.45" />
+                  <stop offset="100%" stopColor="#05070C" stopOpacity="0" />
+                </radialGradient>
+                <linearGradient
+                  id="railRidgeGrad"
+                  x1="0"
+                  y1="68"
+                  x2="200"
+                  y2="104"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop offset="0%" stopColor="#0F172A" />
+                  <stop offset="100%" stopColor="#05070C" />
+                </linearGradient>
+              </defs>
+              <circle cx="88" cy="54" r="46" fill="url(#railGlowOrb)" />
+              <circle
+                cx="88"
+                cy="48"
+                r="18"
+                fill="rgba(216, 180, 254, 0.25)"
+                stroke="rgba(167, 139, 250, 0.55)"
+                strokeWidth="1"
+              />
+              <ellipse
+                cx="88"
+                cy="49"
+                rx="34"
+                ry="7"
+                transform="rotate(-14 88 49)"
+                stroke="rgba(56, 189, 248, 0.45)"
+                strokeWidth="1"
+              />
+              <path
+                d="M0 90 L28 72 L52 80 L84 62 L114 78 L148 66 L176 82 L200 74 V104 H0 Z"
+                fill="url(#railRidgeGrad)"
+              />
+              <path
+                d="M0 90 L28 72 L52 80 L84 62 L114 78 L148 66 L176 82 L200 74"
+                stroke="rgba(139, 92, 246, 0.45)"
+                strokeWidth="1"
+              />
+            </svg>
+          </div>
+        )}
       </nav>
 
       {/* Main Content Column */}
       <div className="app-main">
-        <header
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '10px',
-            paddingInline: '20px',
-            paddingBlock: '10px',
-            backgroundColor: 'var(--ink-950)',
-            borderBottom: '1px solid rgba(150,185,235,0.12)',
-          }}
-        >
+        <header className="cosmic-top-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <label htmlFor="scenario-select" className="sr-only">
               Active Scenario
             </label>
             <select
               id="scenario-select"
+              className="cosmic-select"
               value={activeScenarioId ?? ''}
               onChange={(e) => e.target.value && void selectScenario(e.target.value)}
-              style={{
-                padding: '6px 10px',
-                borderRadius: '10px',
-                border: '1px solid rgba(150,185,235,0.2)',
-                backgroundColor: 'var(--ink-850)',
-                color: 'var(--text-100)',
-                fontSize: '13px',
-              }}
             >
               {bootstrap?.scenarios.length ? (
                 bootstrap.scenarios.map((s) => (
@@ -239,16 +283,10 @@ export const App: React.FC = () => {
             </label>
             <select
               id="quality-select"
+              className="cosmic-select"
               value={qualityTier}
               onChange={(e) => void setQualityTier(e.target.value as QualityTier)}
-              style={{
-                padding: '5px 8px',
-                borderRadius: '10px',
-                border: '1px solid rgba(150,185,235,0.2)',
-                backgroundColor: 'var(--ink-850)',
-                color: 'var(--text-100)',
-                fontSize: '12px',
-              }}
+              style={{ fontSize: '12px', paddingBlock: '5px' }}
             >
               {STRINGS.qualityTiers.map((t) => (
                 <option key={t} value={t}>
@@ -259,7 +297,7 @@ export const App: React.FC = () => {
 
             <button
               type="button"
-              className="btn"
+              className="cosmic-pill-btn"
               onClick={() => setCommandPaletteOpen(true)}
               aria-label="Open Command Palette"
             >
@@ -268,7 +306,7 @@ export const App: React.FC = () => {
 
             <button
               type="button"
-              className={`btn ${judgePathOpen ? 'btn-primary' : ''}`}
+              className={`cosmic-pill-btn ${judgePathOpen ? 'is-active' : ''}`}
               onClick={() => setJudgePathOpen(!judgePathOpen)}
             >
               <Compass size={14} aria-hidden="true" /> {STRINGS.nav.judgePath}
@@ -277,32 +315,18 @@ export const App: React.FC = () => {
         </header>
 
         {bootstrap?.capabilities.some((c) => c.detail.includes('Localhost Dev Sandbox')) && (
-          <div
-            role="status"
-            style={{
-              paddingInline: '20px',
-              paddingBlock: '6px',
-              backgroundColor: 'rgba(102,140,255,0.12)',
-              borderBottom: '1px solid rgba(102,140,255,0.28)',
-              fontSize: '12px',
-              color: 'var(--text-300)',
-              display: 'flex',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '8px',
-            }}
-          >
-            <span>
-              <strong>Localhost Dev Sandbox:</strong> Running real Understudy engines against an
-              isolated in-memory workspace (FALLBACK mode; not connected to Atlassian Cloud).
+          <div role="status" className="cosmic-sandbox-banner">
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+              <Server size={14} aria-hidden="true" style={{ color: '#60A5FA', flexShrink: 0 }} />
+              <span>
+                <strong style={{ color: '#F3F7FC' }}>Localhost Dev Sandbox:</strong> Running real
+                Understudy engines against an isolated in-memory workspace (FALLBACK mode; not
+                connected to Atlassian Cloud).
+              </span>
             </span>
-            <a
-              href="/trailer"
-              target="_blank"
-              rel="noreferrer"
-              style={{ color: 'var(--accent-cyan)', textDecoration: 'underline' }}
-            >
-              Open P16 Trailer Preview
+            <a href="/trailer" target="_blank" rel="noreferrer" className="cosmic-trailer-link">
+              <PlayCircle size={13} aria-hidden="true" />
+              <span>Open P16 Trailer Preview</span>
             </a>
           </div>
         )}

@@ -18,12 +18,14 @@ import {
 import { callResolver } from '../api/bridgeClient';
 import { useAppStore } from '../state/useAppStore';
 import {
+  CosmicTelemetryDock,
   EmptyStatePanel,
   SkeletonPanel,
   VerdictChip,
   formatCountdownDays,
   formatDateShort,
 } from '../components/BackstagePrimitives';
+import { STRINGS } from '../i18n/en';
 import { Plot2D } from '../three/Plot2D';
 import { buildStageGraph, type StageNode } from '../three/layout';
 import type { CameraPreset, SignatureTransitionKind } from '../three/StageCanvas';
@@ -508,6 +510,32 @@ export const StageScreen: React.FC = () => {
           Run Due Checkpoints
         </button>
       </div>
+
+      <CosmicTelemetryDock
+        progressTitle="Critical Rehearsals"
+        progressValue={`${workspace.verdict.counts.criticalRehearsalsPassed} / ${workspace.verdict.counts.criticalRehearsalsTotal}`}
+        progressRatio={
+          workspace.verdict.counts.criticalRehearsalsTotal > 0
+            ? workspace.verdict.counts.criticalRehearsalsPassed /
+              workspace.verdict.counts.criticalRehearsalsTotal
+            : 0
+        }
+        scenariosCount={bootstrap?.scenarios.length ?? 0}
+        scenariosTag={workspace.scenario.kind}
+        risksCount={workspace.consequences.length}
+        risksTag={STRINGS.verdictLabels[effectiveOverall]}
+        risksState={effectiveOverall}
+        axisState={workspace.verdict.axes.truth.state}
+        axisLabel={workspace.verdict.axes.truth.state}
+        lastRunText={formatDateShort(workspace.verdict.computedAt)}
+        ctaLabel="Run Rehearsals"
+        onCta={() => {
+          setTransitionCue('SWEEP');
+          void runAction('Running rehearsals...', () =>
+            callResolver('runRehearsals', { scenarioId: workspace.scenario.id }),
+          ).then(() => setTransitionCue('NONE'));
+        }}
+      />
     </div>
   );
 };

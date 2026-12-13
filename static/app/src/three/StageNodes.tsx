@@ -270,12 +270,21 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
               />
             </mesh>
             <mesh>
-              <icosahedronGeometry args={[0.5, 1]} />
+              <icosahedronGeometry args={[0.51, 1]} />
               <meshBasicMaterial
-                color="#FFF2CC"
+                color="#F5D0FE"
                 wireframe
                 transparent
-                opacity={0.42 * baseOpacity}
+                opacity={0.56 * baseOpacity}
+              />
+            </mesh>
+            <mesh>
+              <sphereGeometry args={[0.56, 20, 20]} />
+              <meshBasicMaterial
+                color="#36D9FF"
+                wireframe
+                transparent
+                opacity={0.16 * baseOpacity}
               />
             </mesh>
             <mesh ref={spinARef} rotation={[0.45, 0.2, 0]}>

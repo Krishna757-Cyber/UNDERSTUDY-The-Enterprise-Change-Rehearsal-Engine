@@ -1,11 +1,15 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { Code2 } from 'lucide-react';
+import { Code2, FastForward, Layers, RotateCcw, Sparkles } from 'lucide-react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { callResolver } from '../api/bridgeClient';
 import { STRINGS } from '../i18n/en';
 import { useAppStore } from '../state/useAppStore';
-import { SkeletonPanel } from '../components/BackstagePrimitives';
+import {
+  CosmicTelemetryDock,
+  SkeletonPanel,
+  formatDateShort,
+} from '../components/BackstagePrimitives';
 import type { StageGraph } from '../three/layout';
 import type { SignatureTransitionKind } from '../three/StageCanvas';
 
@@ -140,7 +144,7 @@ const ILLUSTRATIVE_GRAPH: StageGraph = {
 };
 
 export const StoryModeScreen: React.FC = () => {
-  const { setRoute, bootstrap, plotMode, workspace } = useAppStore();
+  const { setRoute, bootstrap, plotMode, setPlotMode, workspace } = useAppStore();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [chapterIdx, setChapterIdx] = useState(0);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -164,7 +168,7 @@ export const StoryModeScreen: React.FC = () => {
         scrub: true,
         onUpdate: (self) => {
           setScrollProgress(self.progress);
-          const idx = Math.min(5, Math.floor(self.progress * 6));
+          const idx = Math.min(5, Math.round(self.progress * 5));
           setChapterIdx(idx);
         },
       });
@@ -228,35 +232,75 @@ export const StoryModeScreen: React.FC = () => {
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          padding: '12px 16px',
-          background: 'rgba(5,7,12,0.8)',
-          backdropFilter: 'blur(12px)',
-          borderBottom: '1px solid rgba(150,185,235,0.12)',
+          padding: '10px 16px',
+          background: 'rgba(5, 8, 18, 0.78)',
+          backdropFilter: 'blur(14px)',
+          borderBottom: '1px solid rgba(130, 175, 240, 0.14)',
         }}
       >
-        <span className="cue-label">
-          {workspace ? 'Live scenario metric available' : STRINGS.story.illustrativeLabel}
-        </span>
-        <button type="button" className="btn" onClick={() => void finishStory()}>
-          {STRINGS.story.skipToStage}
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <span className="cue-label" style={{ color: '#CBD5E1' }}>
+            {workspace ? 'Live scenario metric available' : STRINGS.story.illustrativeLabel}
+          </span>
+          <span className="cosmic-slash-ticks" aria-hidden="true">
+            /////
+          </span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button
+            type="button"
+            className="cosmic-pill-btn cosmic-pill-violet"
+            onClick={() => void finishStory()}
+          >
+            <FastForward size={13} aria-hidden="true" />
+            <span>{STRINGS.story.skipToStage}</span>
+          </button>
+          <button
+            type="button"
+            className="cosmic-icon-btn"
+            aria-label={
+              plotMode === '3d' ? 'Switch Story Stage to 2D Plot' : 'Switch Story Stage to 3D View'
+            }
+            aria-pressed={plotMode === '2d'}
+            onClick={() => setPlotMode(plotMode === '3d' ? '2d' : '3d')}
+          >
+            <Layers size={13} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="cosmic-icon-btn"
+            aria-label="Advance to next story chapter"
+            onClick={() => {
+              const next = (chapterIdx + 1) % STRINGS.story.chapters.length;
+              setChapterIdx(next);
+              const sections = scrollContainerRef.current?.querySelectorAll('.story-track section');
+              sections?.[next]?.scrollIntoView({
+                behavior: reducedMotion ? 'auto' : 'smooth',
+                block: 'center',
+              });
+            }}
+          >
+            <Sparkles size={13} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="cosmic-icon-btn"
+            aria-label="Reset story to Cue 01"
+            onClick={() => {
+              setChapterIdx(0);
+              scrollContainerRef.current?.scrollTo({
+                top: 0,
+                behavior: reducedMotion ? 'auto' : 'smooth',
+              });
+            }}
+          >
+            <RotateCcw size={13} aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
       {/* Pinned Background Stage or SVG Fallback */}
-      <div
-        style={{
-          position: 'sticky',
-          top: '56px',
-          blockSize: 'min(480px, calc(100vh - 200px))',
-          minBlockSize: '340px',
-          marginInline: '16px',
-          marginBlockStart: '12px',
-          borderRadius: '14px',
-          overflow: 'hidden',
-          border: '1px solid rgba(150,185,235,0.14)',
-          backgroundColor: '#05070C',
-        }}
-      >
+      <div className="cosmic-viewport-frame">
         {webglReady ? (
           <Suspense fallback={<SkeletonPanel lines={5} />}>
             <StageCanvas
@@ -309,8 +353,8 @@ export const StoryModeScreen: React.FC = () => {
         style={{
           position: 'relative',
           zIndex: 6,
-          marginBlockStart: reducedMotion ? '12px' : '-205px',
-          padding: '0 24px 64px 24px',
+          marginBlockStart: reducedMotion ? '12px' : '-185px',
+          padding: '0 24px 42px 24px',
           pointerEvents: 'none',
         }}
       >
@@ -389,21 +433,52 @@ export const StoryModeScreen: React.FC = () => {
         {/* Final Card */}
         <section style={{ paddingBlock: '40px' }}>
           <div
-            className="overlay-glass"
+            className="story-cue-card"
             style={{ maxInlineSize: '600px', padding: '28px', pointerEvents: 'auto' }}
           >
             <div className="cue-label">Curtain Up</div>
             <h2 className="display-xl" style={{ marginBlockStart: '8px' }}>
               {STRINGS.story.finalCard.prefix}
-              <em>{STRINGS.story.finalCard.italic}</em>
+              <em className="story-cue-em">{STRINGS.story.finalCard.italic}</em>
             </h2>
             <div style={{ marginBlockStart: '20px' }}>
-              <button type="button" className="btn btn-primary" onClick={() => void finishStory()}>
+              <button
+                type="button"
+                className="btn-aurora-primary"
+                onClick={() => void finishStory()}
+              >
                 {STRINGS.story.openStage}
               </button>
             </div>
           </div>
         </section>
+      </div>
+
+      {/* Bottom Sticky Real-Telemetry Dock */}
+      <div
+        style={{
+          position: 'sticky',
+          bottom: 0,
+          zIndex: 12,
+          padding: '8px 16px 12px',
+          background: 'linear-gradient(180deg, transparent, rgba(5, 7, 14, 0.94) 24%)',
+        }}
+      >
+        <CosmicTelemetryDock
+          progressTitle="Story Cue"
+          progressValue={`${chapterIdx + 1} / ${STRINGS.story.chapters.length}`}
+          progressRatio={(chapterIdx + 1) / STRINGS.story.chapters.length}
+          scenariosCount={bootstrap?.scenarios.length ?? 0}
+          scenariosTag={workspace?.scenario.kind ?? 'None yet'}
+          risksCount={workspace?.consequences.length ?? 0}
+          risksTag={workspace ? STRINGS.verdictLabels[workspace.verdict.overall] : 'No scenario'}
+          risksState={workspace?.verdict.overall ?? 'NOT_ASSESSED'}
+          axisState={workspace?.verdict.axes.truth.state ?? 'NOT_ASSESSED'}
+          axisLabel={workspace ? workspace.verdict.axes.truth.state : 'NOT ASSESSED'}
+          lastRunText={workspace ? formatDateShort(workspace.verdict.computedAt) : 'Not run yet'}
+          ctaLabel={STRINGS.story.openStage}
+          onCta={() => void finishStory()}
+        />
       </div>
     </div>
   );
