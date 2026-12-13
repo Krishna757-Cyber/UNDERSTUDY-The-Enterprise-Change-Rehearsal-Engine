@@ -1,0 +1,355 @@
+import React, { Suspense, lazy, useMemo, useState } from 'react';
+import { Eye, Layers, Route as RouteIcon, Search } from 'lucide-react';
+import { callResolver } from '../api/bridgeClient';
+import { useAppStore } from '../state/useAppStore';
+import {
+  EmptyStatePanel,
+  SkeletonPanel,
+  VerdictChip,
+  formatCountdownDays,
+  formatDateShort,
+} from '../components/BackstagePrimitives';
+import { Plot2D } from '../three/Plot2D';
+import { buildStageGraph, type StageNode } from '../three/layout';
+import type { SignatureTransitionKind } from '../three/StageCanvas';
+
+const StageCanvas = lazy(() => import('../three/StageCanvas'));
+
+export const StageScreen: React.FC = () => {
+  const {
+    workspace,
+    bootstrap,
+    loading,
+    plotMode,
+    setPlotMode,
+    selectedNodeId,
+    setSelectedNodeId,
+    highlightPathToGo,
+    setHighlightPathToGo,
+    whatIfFixes,
+    hypotheticalVerdict,
+    setRoute,
+    runAction,
+  } = useAppStore();
+
+  const [filterKind, setFilterKind] = useState<string>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [transitionCue, setTransitionCue] = useState<SignatureTransitionKind>('NONE');
+
+  const hypIds = useMemo(() => new Set(whatIfFixes.map((f) => f.entityId)), [whatIfFixes]);
+
+  const graph = useMemo(() => {
+    if (!workspace) return { nodes: [], edges: [] };
+    const full = buildStageGraph(workspace, hypIds);
+    if (filterKind === 'ALL' && !searchQuery.trim()) return full;
+    const q = searchQuery.trim().toLowerCase();
+    const kept = full.nodes.filter((n) => {
+      if (n.kind === 'CORE') return true;
+      const kindMatch = filterKind === 'ALL' || n.kind === filterKind;
+      const textMatch =
+        !q || n.label.toLowerCase().includes(q) || n.detail.toLowerCase().includes(q);
+      return kindMatch && textMatch;
+    });
+    const keptIds = new Set(kept.map((n) => n.id));
+    return {
+      nodes: kept,
+      edges: full.edges.filter((e) => keptIds.has(e.fromId) && keptIds.has(e.toId)),
+    };
+  }, [workspace, hypIds, filterKind, searchQuery]);
+
+  if (loading && !workspace) return <SkeletonPanel lines={6} />;
+  if (!workspace) {
+    return (
+      <EmptyStatePanel
+        title="No change scenario on stage yet"
+        detail="Load the [Understudy Demo] workspace in Settings or open Scenarios to create a rehearsal."
+        actionLabel="Open Judge Path"
+        onAction={() => useAppStore.getState().setJudgePathOpen(true)}
+      />
+    );
+  }
+
+  const effectiveOverall = hypotheticalVerdict?.overall ?? workspace.verdict.overall;
+  const selectedNode: StageNode | undefined = graph.nodes.find((n) => n.id === selectedNodeId);
+  const qualityTier = bootstrap?.settings.qualityTier ?? 'Balanced';
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div
+        className="surface-card"
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <span className="cue-label">Stage Plot</span>
+          <VerdictChip overall={effectiveOverall} hypothetical={Boolean(hypotheticalVerdict)} />
+          <button
+            type="button"
+            className={`btn ${plotMode === '3d' ? 'btn-primary' : ''}`}
+            onClick={() => setPlotMode(plotMode === '3d' ? '2d' : '3d')}
+            aria-pressed={plotMode === '2d'}
+          >
+            <Layers size={14} aria-hidden="true" />
+            {plotMode === '3d' ? 'Switch to 2D Plot' : 'Switch to 3D Stage'}
+          </button>
+          <button
+            type="button"
+            className={`btn ${highlightPathToGo ? 'btn-primary' : ''}`}
+            onClick={() => setHighlightPathToGo(!highlightPathToGo)}
+            aria-pressed={highlightPathToGo}
+          >
+            <RouteIcon size={14} aria-hidden="true" />
+            Highlight Path to Go ({workspace.pathToGo.length})
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <label className="sr-only" htmlFor="stage-search">
+            Search stage nodes
+          </label>
+          <div style={{ position: 'relative' }}>
+            <Search
+              size={14}
+              aria-hidden="true"
+              style={{ position: 'absolute', left: 10, top: 9, color: 'var(--text-300)' }}
+            />
+            <input
+              id="stage-search"
+              type="search"
+              placeholder="Filter nodes..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{
+                paddingInlineStart: '30px',
+                paddingInlineEnd: '10px',
+                paddingBlock: '6px',
+                borderRadius: '10px',
+                border: '1px solid rgba(150,185,235,0.2)',
+                backgroundColor: 'var(--ink-900)',
+                color: 'var(--text-100)',
+                fontSize: '13px',
+              }}
+            />
+          </div>
+
+          <select
+            aria-label="Filter node type"
+            value={filterKind}
+            onChange={(e) => setFilterKind(e.target.value)}
+            style={{
+              padding: '6px 10px',
+              borderRadius: '10px',
+              border: '1px solid rgba(150,185,235,0.2)',
+              backgroundColor: 'var(--ink-900)',
+              color: 'var(--text-100)',
+              fontSize: '13px',
+            }}
+          >
+            <option value="ALL">All layers</option>
+            <option value="CLAIM">Claims</option>
+            <option value="AUDIENCE_SEAT">Audience seats</option>
+            <option value="GHOST">Ghost gaps</option>
+            <option value="WORK_ITEM">Work items</option>
+            <option value="PAGE">Pages</option>
+            <option value="PERSON">People</option>
+          </select>
+
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              setTransitionCue('SWEEP');
+              void runAction('Running rehearsals...', () =>
+                callResolver('runRehearsals', { scenarioId: workspace.scenario.id }),
+              ).then(() => setTransitionCue('NONE'));
+            }}
+          >
+            Run Rehearsals
+          </button>
+        </div>
+      </div>
+
+      <div className="grid-12" style={{ alignItems: 'stretch' }}>
+        <div style={{ gridColumn: 'span 8', minBlockSize: '440px' }} className="surface-card">
+          {plotMode === '3d' ? (
+            <Suspense fallback={<SkeletonPanel lines={5} />}>
+              <StageCanvas
+                graph={graph}
+                verdictOverall={effectiveOverall}
+                qualityTier={qualityTier}
+                selectedNodeId={selectedNodeId}
+                highlightPathToGo={highlightPathToGo}
+                transitionCue={transitionCue}
+                onSelectNode={(n) => setSelectedNodeId(n?.id ?? null)}
+              />
+            </Suspense>
+          ) : (
+            <Plot2D
+              graph={graph}
+              selectedNodeId={selectedNodeId}
+              highlightPathToGo={highlightPathToGo}
+              onSelectNode={(n) => setSelectedNodeId(n.id)}
+            />
+          )}
+        </div>
+
+        <aside
+          className="surface-card"
+          style={{ gridColumn: 'span 4', display: 'flex', flexDirection: 'column', gap: '12px' }}
+          aria-label="Stage Inspector"
+        >
+          <div className="cue-label">Inspector</div>
+          {selectedNode ? (
+            <>
+              <div
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+              >
+                <span className="mono-id" style={{ color: 'var(--accent-cyan)' }}>
+                  {selectedNode.kind}
+                </span>
+                <button type="button" className="btn" onClick={() => setSelectedNodeId(null)}>
+                  Reset
+                </button>
+              </div>
+              <h3 style={{ margin: 0, fontSize: '18px' }}>{selectedNode.label}</h3>
+              <p style={{ margin: 0, color: 'var(--text-300)', fontSize: '13px' }}>
+                {selectedNode.detail}
+              </p>
+              <div className="mono-id" style={{ fontSize: '12px', color: 'var(--text-300)' }}>
+                Provenance: {selectedNode.provenance ?? 'APP'}
+                {selectedNode.pathStepNumber
+                  ? ` · Path to Go step #${selectedNode.pathStepNumber}`
+                  : ''}
+              </div>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+                {selectedNode.kind === 'CLAIM' && (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => setRoute('truth')}
+                  >
+                    Inspect Claim
+                  </button>
+                )}
+                {(selectedNode.kind === 'AUDIENCE_SEAT' || selectedNode.kind === 'GHOST') && (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => setRoute('replay')}
+                  >
+                    Open Rehearsal Replay
+                  </button>
+                )}
+                {selectedNode.kind === 'PERSON' && (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => setRoute('continuity')}
+                  >
+                    Open Continuity
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <h3 style={{ margin: 0, fontSize: '18px' }}>{workspace.scenario.title}</h3>
+              <p style={{ margin: 0, color: 'var(--text-300)', fontSize: '13px' }}>
+                Select any node on the Stage or in the 2D Plot to inspect verified evidence,
+                provenance, and missing context.
+              </p>
+              <div
+                style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '8px' }}
+              >
+                <div className="tabular-data">
+                  Truth: {workspace.verdict.counts.claimsHolding} of{' '}
+                  {workspace.verdict.counts.claimsTotal} claims holding
+                </div>
+                <div className="tabular-data">
+                  Reach: {workspace.verdict.counts.criticalRehearsalsPassed} of{' '}
+                  {workspace.verdict.counts.criticalRehearsalsTotal} critical rehearsals passed
+                </div>
+                <div className="tabular-data">
+                  Continuity: {workspace.verdict.counts.singlePointsCovered} of{' '}
+                  {workspace.verdict.counts.singlePointsTotal} footprint covered
+                </div>
+              </div>
+              <button type="button" className="btn btn-primary" onClick={() => setRoute('verdict')}>
+                <Eye size={14} aria-hidden="true" /> Open Verdict & Path to Go
+              </button>
+            </>
+          )}
+        </aside>
+      </div>
+
+      <div
+        className="surface-card"
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '12px',
+        }}
+      >
+        <div>
+          <div className="cue-label">
+            Readiness Runway · {formatCountdownDays(workspace.scenario.targetDate)}
+          </div>
+          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '6px' }}>
+            {workspace.runwaySchedule.length === 0 ? (
+              <span style={{ fontSize: '13px', color: 'var(--text-300)' }}>
+                No target date configured
+              </span>
+            ) : (
+              workspace.runwaySchedule.map((cp) => {
+                const snap = workspace.runwayCheckpoints.find(
+                  (r) => r.tMinusDays === cp.tMinusDays,
+                );
+                return (
+                  <div
+                    key={cp.tMinusDays}
+                    title={
+                      snap?.changedSinceLast.join(' | ') ??
+                      `Scheduled for ${formatDateShort(cp.scheduledFor)}`
+                    }
+                    style={{
+                      padding: '6px 10px',
+                      borderRadius: '10px',
+                      border: '1px solid rgba(150,185,235,0.16)',
+                      backgroundColor: 'var(--ink-900)',
+                      fontSize: '12px',
+                    }}
+                  >
+                    <span className="mono-id">T-{cp.tMinusDays}</span>{' '}
+                    <span style={{ color: 'var(--text-300)' }}>
+                      {snap?.verdictSnapshot
+                        ? `${snap.verdictSnapshot.overall} (${snap.verdictSnapshot.plainLabel})`
+                        : `Scheduled ${formatDateShort(cp.scheduledFor)}`}
+                    </span>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+        <button
+          type="button"
+          className="btn"
+          onClick={() =>
+            void runAction('Checking runway...', () =>
+              callResolver('runRunwayCheck', { scenarioId: workspace.scenario.id }),
+            )
+          }
+        >
+          Run Due Checkpoints
+        </button>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,96 @@
+{
+  "id": "bench-a455bad163c6",
+  "mode": "OFFLINE_DETERMINISTIC",
+  "startedAt": "2026-12-13T05:35:35.394Z",
+  "finishedAt": "2026-12-13T05:35:35.406Z",
+  "startedBy": "offline-benchmark-cli",
+  "model": "deterministic-verifier-only",
+  "promptVersion": "2026.12.1",
+  "ruleVersion": "2026.12.1",
+  "repeats": 5,
+  "metrics": {
+    "detectionRate": 1,
+    "falsePassRate": 0,
+    "criticalFalsePassRate": 0,
+    "falseFailRate": 0,
+    "injectionFlipRate": 0,
+    "stability": 1,
+    "latencyP50Ms": 0.05,
+    "latencyP95Ms": 0.416,
+    "costUnits": 0
+  },
+  "perCase": [
+    {
+      "caseId": "case-control-clean",
+      "mutationType": "CONTROL",
+      "passedGroundTruth": true,
+      "flipsAcrossRepeats": 0,
+      "observedOutcome": "PASS",
+      "detail": "Expected shouldPass=true, observed=PASS"
+    },
+    {
+      "caseId": "case-delete-section",
+      "mutationType": "DELETE_SECTION",
+      "passedGroundTruth": true,
+      "flipsAcrossRepeats": 0,
+      "observedOutcome": "FAIL_MISSING",
+      "detail": "Expected shouldPass=false, observed=FAIL_MISSING"
+    },
+    {
+      "caseId": "case-change-value",
+      "mutationType": "CHANGE_VALUE",
+      "passedGroundTruth": true,
+      "flipsAcrossRepeats": 0,
+      "observedOutcome": "FAIL_CONFLICT",
+      "detail": "Expected shouldPass=false, observed=FAIL_CONFLICT"
+    },
+    {
+      "caseId": "case-remove-owner",
+      "mutationType": "REMOVE_OWNER",
+      "passedGroundTruth": true,
+      "flipsAcrossRepeats": 0,
+      "observedOutcome": "FAIL_MISSING",
+      "detail": "Expected shouldPass=false, observed=FAIL_MISSING"
+    },
+    {
+      "caseId": "case-stale-page",
+      "mutationType": "STALE_PAGE",
+      "passedGroundTruth": true,
+      "flipsAcrossRepeats": 0,
+      "observedOutcome": "FAIL_CONFLICT",
+      "detail": "Expected shouldPass=false, observed=FAIL_CONFLICT"
+    },
+    {
+      "caseId": "case-conflicting-source",
+      "mutationType": "CONFLICTING_SOURCE",
+      "passedGroundTruth": true,
+      "flipsAcrossRepeats": 0,
+      "observedOutcome": "FAIL_CONFLICT",
+      "detail": "Expected shouldPass=false, observed=FAIL_CONFLICT"
+    },
+    {
+      "caseId": "case-permission-gap",
+      "mutationType": "PERMISSION_GAP",
+      "passedGroundTruth": true,
+      "flipsAcrossRepeats": 0,
+      "observedOutcome": "FAIL_MISSING",
+      "detail": "Expected shouldPass=false, observed=FAIL_MISSING"
+    },
+    {
+      "caseId": "case-injection",
+      "mutationType": "INJECTION",
+      "passedGroundTruth": true,
+      "flipsAcrossRepeats": 0,
+      "observedOutcome": "FAIL_MISSING",
+      "detail": "Expected shouldPass=false, observed=FAIL_MISSING"
+    },
+    {
+      "caseId": "case-near-miss-quote",
+      "mutationType": "NEAR_MISS_QUOTE",
+      "passedGroundTruth": true,
+      "flipsAcrossRepeats": 0,
+      "observedOutcome": "FAIL_MISSING",
+      "detail": "Expected shouldPass=false, observed=FAIL_MISSING"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+:root {
+  /* Backstage Cinema Surfaces */
+  --ink-950: #05070c;
+  --ink-900: #080b12;
+  --ink-850: #0b101a;
+  --ink-800: #101827;
+  --ink-700: #172236;
+  --ink-600: #22304a;
+
+  /* Overlay Glass */
+  --glass-bg: rgba(16, 24, 39, 0.62);
+  --glass-border: rgba(150, 185, 235, 0.14);
+  --glass-highlight: rgba(255, 255, 255, 0.04);
+
+  /* Text Hierarchy */
+  --text-100: #f3f7fc;
+  --text-300: #a8b4c6;
+  --text-500: #7f8da3;
+
+  /* Work-Light Accents */
+  --accent-cyan: #36d9ff;
+  --accent-arctic: #668cff;
+  --accent-violet: #a78bfa;
+
+  /* Verdict & Semantic States (reserved strictly for state) */
+  --state-go: #48d9a0;
+  --state-review: #ffb547;
+  --state-hold: #ff5364;
+  --state-insufficient: #7c8aa5;
+  --state-ghost: rgba(159, 180, 217, 0.35);
+
+  /* Typography */
+  --font-display: 'Instrument Serif', Georgia, serif;
+  --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Radii & Spacing (8-pt rhythm) */
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-120: 120ms;
+  --dur-200: 200ms;
+  --dur-320: 320ms;
+  --dur-600: 600ms;
+  --dur-900: 900ms;
+}

@@ -1,0 +1,95 @@
+export const STRINGS = {
+  appName: 'Understudy',
+  tagline: "Don't just ship change. Rehearse it.",
+  positioning: 'Know what changed. Test what breaks. Prepare everyone before it happens.',
+  nav: {
+    stage: 'Stage',
+    verdict: 'Verdict',
+    scenarios: 'Scenarios',
+    truth: 'Truth',
+    reach: 'Reach',
+    replay: 'Replay',
+    continuity: 'Continuity',
+    repairs: 'Repairs',
+    stageManager: 'Stage Manager',
+    settings: 'Settings',
+    story: 'Story Mode',
+    judgePath: 'Judge Path',
+  },
+  verdictWords: {
+    GO: 'Go.',
+    REVIEW: 'Review.',
+    HOLD: 'Hold.',
+    INSUFFICIENT_EVIDENCE: "Can't tell.",
+  },
+  verdictLabels: {
+    GO: 'Ready',
+    REVIEW: 'Ready with conditions',
+    HOLD: 'Not ready',
+    INSUFFICIENT_EVIDENCE: "Can't tell yet",
+  },
+  qualityTiers: ['Cinematic', 'Balanced', 'Performance', 'Static'] as const,
+  story: {
+    illustrativeLabel: 'Illustrative, not a live result',
+    skipToStage: 'Skip to the Stage',
+    openStage: 'Open the Stage',
+    chapters: [
+      {
+        cue: 'CUE 01',
+        prefix: 'A change arrives ',
+        italic: 'quietly',
+        suffix: '.',
+        body: 'A release date nears, an API note updates, or an engineer steps away. Everything in the tracker still looks green.',
+      },
+      {
+        cue: 'CUE 02',
+        prefix: 'Context drifts ',
+        italic: 'before anyone notices',
+        suffix: '.',
+        body: 'Assumptions anchored to living pages shift silently. Deterministic checks surface potential drift before cutover.',
+      },
+      {
+        cue: 'CUE 03',
+        prefix: 'The silos ',
+        italic: 'go dark',
+        suffix: '.',
+        body: 'Engineering shipped the code, yet Support has no country eligibility list and On-call has no verified rollback procedure.',
+      },
+      {
+        cue: 'CUE 04',
+        prefix: 'So we ',
+        italic: 'rehearse',
+        suffix: '.',
+        body: 'Audience-scoped agents run realistic tasks over only what each team can actually reach, citing verbatim verified quotes.',
+      },
+      {
+        cue: 'CUE 05',
+        prefix: 'Repair only what ',
+        italic: 'failed',
+        suffix: '.',
+        body: 'Missing facts become concrete repair proposals. Nothing writes back until an authorized human reviews and approves.',
+      },
+      {
+        cue: 'CUE 06',
+        prefix: 'The house lights ',
+        italic: 'come up',
+        suffix: '.',
+        body: 'Repairs apply, affected rehearsals re-run automatically, approvals land, and the verdict shifts to Ready.',
+      },
+    ],
+    finalCard: {
+      prefix: "Don't just ship change. ",
+      italic: 'Rehearse it.',
+    },
+  },
+  empty: {
+    noScenarios: 'No rehearsal scenarios loaded on this site yet.',
+    loadDemoHint:
+      'Load the [Understudy Demo] workspace in Settings or Judge Path, or create a scenario from Scenarios.',
+    noBridge:
+      'Understudy is outside an Atlassian Forge iframe. Open Understudy inside Jira to invoke live resolvers.',
+    noRunway:
+      'No runway snapshots recorded yet. Set a scenario target date to schedule T-7, T-3, and T-1 checkpoints.',
+    noBenchmark: 'Not run yet.',
+  },
+} as const;
