@@ -307,7 +307,7 @@ function StageSceneContent({
 
     if (typeof storyProgress === 'number') {
       const p = storyProgress;
-      const angle = -0.06 + p * 0.92;
+      const angle = 0.14 + p * 0.82;
       const radius = 19.6 - p * 4.8;
       camera.position.lerp(
         targetCam.set(Math.sin(angle) * radius, 10.2 - p * 2.3, Math.cos(angle) * radius),
@@ -351,7 +351,8 @@ function StageSceneContent({
         let yPct = Math.min(82, Math.max(14, (-projVec.y * 0.5 + 0.5) * 100));
         const isPriority = n.id === selectedNodeId || n.id === hoveredId || n.kind === 'CORE';
         // Only mask non-priority labels inside the Story Mode card bounds so the Core and bottom seats stay visible
-        if (inStory && !isPriority && xPct - halfW < 38 && yPct > 42 && yPct < 92) {
+        const cueRightPct = window.innerWidth < 1360 ? 44 : 40;
+        if (inStory && !isPriority && xPct - halfW < cueRightPct && yPct > 44 && yPct < 92) {
           el.style.opacity = '0';
           continue;
         }
@@ -638,7 +639,7 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
           const stateHex = stateColorHex(n.state);
           const isFocused = props.selectedNodeId === n.id || hoveredId === n.id;
           const accentHex = resolvePillAccent(n, isFocused);
-          const useDotOnly = n.kind === 'PERSON' || props.storyProgress !== undefined;
+          const useDotOnly = n.kind === 'PERSON';
           return (
             <div
               key={`lbl-${n.id}`}

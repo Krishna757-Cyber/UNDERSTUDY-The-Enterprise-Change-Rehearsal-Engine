@@ -260,15 +260,29 @@ export const App: React.FC = () => {
 
         {bootstrap?.capabilities.some((c) => c.detail.includes('Localhost Dev Sandbox')) && (
           <div role="status" className="cosmic-sandbox-banner">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                minInlineSize: 0,
+                flex: 1,
+              }}
+            >
               <Server size={14} aria-hidden="true" style={{ color: '#60A5FA', flexShrink: 0 }} />
-              <span>
+              <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 <strong style={{ color: '#F3F7FC' }}>Localhost Dev Sandbox:</strong> Running real
                 Understudy engines against an isolated in-memory workspace (FALLBACK mode; not
                 connected to Atlassian Cloud).
               </span>
             </span>
-            <a href="/trailer" target="_blank" rel="noreferrer" className="cosmic-trailer-link">
+            <a
+              href="/trailer"
+              target="_blank"
+              rel="noreferrer"
+              className="cosmic-trailer-link"
+              style={{ flexShrink: 0 }}
+            >
               <PlayCircle size={13} aria-hidden="true" />
               <span>Open P16 Trailer Preview</span>
             </a>

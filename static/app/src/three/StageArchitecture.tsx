@@ -202,15 +202,24 @@ const CosmicCycloramaBackdrop: React.FC = () => {
   }, []);
 
   const geo = useMemo(() => {
-    const g = new THREE.PlaneGeometry(39, 17.6, 28, 1);
+    const g = new THREE.PlaneGeometry(1, 1, 48, 14);
     const pos = g.getAttribute('position') as THREE.BufferAttribute;
+    const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+    const radius = 25.0;
+    const spanRad = Math.PI * 0.94; // 191-degree seamless panoramic cyclorama wrap
+    const height = 18.6;
     for (let i = 0; i < pos.count; i += 1) {
-      const x = pos.getX(i);
-      // Gentle concave panoramic bowl curving behind stage wings
-      const zCurve = Math.pow(x / 20, 2) * 5.2;
-      pos.setZ(i, zCurve);
+      const u = uv.getX(i);
+      const v = uv.getY(i);
+      const ang = (u - 0.5) * spanRad;
+      const bowlLift = Math.pow(Math.abs(u - 0.5) * 1.8, 2.0) * 1.45;
+      const px = Math.sin(ang) * radius;
+      const pz = 3.5 - Math.cos(ang) * radius;
+      const py = (v - 0.5) * height + bowlLift;
+      pos.setXYZ(i, px, py, pz);
     }
     pos.needsUpdate = true;
+    g.computeVertexNormals();
     return g;
   }, []);
 
@@ -218,13 +227,14 @@ const CosmicCycloramaBackdrop: React.FC = () => {
   useEffect(() => () => geo.dispose(), [geo]);
 
   return (
-    <mesh geometry={geo} position={[0, 0.25, -13.0]} rotation={[-0.24, 0, 0]} renderOrder={-1}>
+    <mesh geometry={geo} position={[0, 1.0, 0]} rotation={[-0.09, 0, 0]} renderOrder={-1}>
       <meshBasicMaterial
         map={tex}
         transparent
-        opacity={0.96}
+        opacity={0.95}
         depthWrite={false}
         fog={false}
+        side={THREE.DoubleSide}
         blending={THREE.AdditiveBlending}
       />
     </mesh>
@@ -246,8 +256,8 @@ const AmbientHoloPanels: React.FC = () => {
 
   return (
     <group>
-      <mesh position={[-10.4, 3.8, -3.2]} rotation={[0.04, 0.52, 0]}>
-        <planeGeometry args={[3.4, 2.05]} />
+      <mesh position={[-9.5, 3.05, -4.4]} rotation={[0.04, 0.54, 0]}>
+        <planeGeometry args={[2.55, 1.52]} />
         <shaderMaterial
           ref={leftMatRef}
           vertexShader={HOLO_PANEL_VERTEX}
@@ -259,8 +269,8 @@ const AmbientHoloPanels: React.FC = () => {
           blending={THREE.AdditiveBlending}
         />
       </mesh>
-      <mesh position={[10.4, 3.8, -3.2]} rotation={[0.04, -0.52, 0]}>
-        <planeGeometry args={[3.4, 2.05]} />
+      <mesh position={[9.5, 3.05, -4.4]} rotation={[0.04, -0.54, 0]}>
+        <planeGeometry args={[2.55, 1.52]} />
         <shaderMaterial
           ref={rightMatRef}
           vertexShader={HOLO_PANEL_VERTEX}

@@ -102,32 +102,32 @@ export const STAGE_FLOOR_FRAGMENT = `
 
     // Golden-amber outer House & inner Dais arcs (bright enough to trigger delicate selective bloom)
     color += goldCol * (
-      rHouseLine * 0.52 * arcModA +
-      rHouseCorona * 0.095 * arcModA +
-      rWorkLine * 0.22 * arcModB +
-      rWorkCorona * 0.045 * arcModB +
-      rDaisLine * 0.38
+      rHouseLine * 0.85 * arcModA +
+      rHouseCorona * 0.14 * arcModA +
+      rWorkLine * 0.34 * arcModB +
+      rWorkCorona * 0.065 * arcModB +
+      rDaisLine * 0.58
     );
 
     // Electric cyan inner Dais blueprint rings, Work ring fill, and azimuth spokes
     color += cyanCol * (
-      rDaisLine * 0.42 +
-      rDaisCorona * 0.07 +
-      rCompLine * 0.34 +
-      rClaimLine * 0.32 +
-      rWorkLine * 0.20 * (1.0 - arcModB * 0.5) +
-      rPageLine * 0.24 +
-      sectorSpoke * 0.14 +
-      innerTick * 0.22 +
-      outerTick * 0.28 +
-      sweepBeam * 0.055
+      rDaisLine * 0.58 +
+      rDaisCorona * 0.095 +
+      rCompLine * 0.46 +
+      rClaimLine * 0.42 +
+      rWorkLine * 0.28 * (1.0 - arcModB * 0.5) +
+      rPageLine * 0.32 +
+      sectorSpoke * 0.18 +
+      innerTick * 0.28 +
+      outerTick * 0.34 +
+      sweepBeam * 0.06
     );
 
     color += uAccentColor * (pulseWave * 0.48 + rDaisCorona * 0.04);
 
     float rimBevel = exp(-pow(clamp((r - 10.45) / 0.14, -4.0, 4.0), 2.0));
     vec3 bezelCol = mix(goldCol, cyanCol, 0.5 + 0.5 * sin(angle * 2.0 - uTime * 0.15));
-    color += bezelCol * rimBevel * 0.24;
+    color += bezelCol * rimBevel * 0.46;
     gl_FragColor = vec4(color, deckMask);
   }
 `;
@@ -221,8 +221,8 @@ export const NEBULA_SKY_FRAGMENT = `
     float horizonGlow = exp(-pow(clamp((d.y + 0.01) / 0.11, -5.0, 5.0), 2.0));
 
     vec3 nebulaCol = deepCosmos;
-    nebulaCol += amethystNeb * wisp * (0.08 + 0.18 * leftWeight);
-    nebulaCol += sapphireCyan * wisp * (0.07 + 0.16 * rightWeight);
+    nebulaCol += amethystNeb * wisp * (0.02 + 0.05 * leftWeight);
+    nebulaCol += sapphireCyan * wisp * (0.02 + 0.05 * rightWeight);
 
     // Circular pinpoint star clusters (zero square artifacts)
     float s1 = pinpointStars(d, 130.0, 0.975, uTime);
@@ -312,12 +312,12 @@ export const TRUSS_RING_FRAGMENT = `
   void main() {
     float ang = atan(vLocalPos.y, vLocalPos.x);
     float wave = 0.5 + 0.5 * sin(ang * 2.0 + uTime * 0.45);
-    vec3 cyanCol = vec3(0.18, 0.84, 1.0);
-    vec3 violetCol = vec3(0.68, 0.34, 1.0);
+    vec3 cyanCol = vec3(0.06, 0.46, 0.98);
+    vec3 violetCol = vec3(0.48, 0.12, 0.95);
     vec3 base = mix(cyanCol, violetCol, wave);
-    float rim = 0.55 + 0.45 * abs(vNormalDir.z);
-    float pulse = 0.92 + 0.16 * sin(ang * 6.0 - uTime * 1.4);
-    gl_FragColor = vec4(base * (1.28 * rim * pulse), 1.0);
+    float rim = 0.48 + 0.52 * abs(vNormalDir.z);
+    float pulse = 0.92 + 0.12 * sin(ang * 6.0 - uTime * 1.4);
+    gl_FragColor = vec4(base * (0.94 * rim * pulse), 1.0);
   }
 `;
 
@@ -339,21 +339,19 @@ export const HOLO_PANEL_FRAGMENT = `
     float edgeY = smoothstep(0.0, 0.05, uv.y) * (1.0 - smoothstep(0.95, 1.0, uv.y));
     float frame = (1.0 - edgeX * edgeY);
 
-    // Subtle animated spectral bars inside holographic window
-    float cols = 12.0;
+    // Fine crisp 20-column translucent glass telemetry bars
+    float cols = 20.0;
     float cid = floor(uv.x * cols);
     float colFrac = fract(uv.x * cols);
-    float barH = 0.18 + 0.48 * fract(sin(cid * 12.9898 + uTint * 7.1) * 43758.5453) * (0.75 + 0.25 * sin(uTime * 1.3 + cid));
-    float inBar = step(0.22, colFrac) * step(colFrac, 0.78) * step(0.16, uv.y) * step(uv.y, 0.16 + barH);
+    float barH = 0.14 + 0.44 * fract(sin(cid * 12.9898 + uTint * 7.1) * 43758.5453) * (0.8 + 0.2 * sin(uTime * 1.1 + cid));
+    float inBar = smoothstep(0.18, 0.26, colFrac) * (1.0 - smoothstep(0.74, 0.82, colFrac)) * step(0.14, uv.y) * step(uv.y, 0.14 + barH);
+    float headerBar = step(0.84, uv.y) * step(uv.y, 0.89) * step(0.07, uv.x) * step(uv.x, 0.54);
+    float scan = 0.92 + 0.08 * sin(uv.y * 90.0 - uTime * 1.6);
 
-    // Header bar
-    float headerBar = step(0.84, uv.y) * step(uv.y, 0.90) * step(0.08, uv.x) * step(uv.x, 0.62);
-    float scan = 0.85 + 0.15 * sin(uv.y * 85.0 - uTime * 2.0);
-
-    vec3 tintCol = mix(vec3(0.22, 0.82, 1.0), vec3(0.65, 0.45, 1.0), uTint);
-    vec3 bg = vec3(0.02, 0.04, 0.10) * 0.55;
-    vec3 col = bg + tintCol * (frame * 0.85 + inBar * 0.52 + headerBar * 0.45) * scan;
-    float alpha = clamp(0.16 + frame * 0.48 + inBar * 0.36 + headerBar * 0.32, 0.0, 0.68);
+    vec3 tintCol = mix(vec3(0.16, 0.72, 1.0), vec3(0.45, 0.52, 1.0), uTint);
+    vec3 bg = vec3(0.012, 0.025, 0.075);
+    vec3 col = bg + tintCol * (frame * 0.62 + inBar * 0.40 + headerBar * 0.35) * scan;
+    float alpha = clamp(0.12 + frame * 0.36 + inBar * 0.26 + headerBar * 0.24, 0.0, 0.44);
     gl_FragColor = vec4(col, alpha);
   }
 `;

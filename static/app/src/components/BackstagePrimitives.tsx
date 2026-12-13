@@ -343,9 +343,9 @@ export function CosmicTelemetryDock({
         <div style={{ minInlineSize: 0 }}>
           <div className="telemetry-label">Last Checked</div>
           <div
-            className="telemetry-val"
+            className="telemetry-val tabular-data"
             style={{
-              fontSize: '12.5px',
+              fontSize: '11.5px',
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',

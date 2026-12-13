@@ -62,7 +62,7 @@ const ILLUSTRATIVE_GRAPH: StageGraph = {
       label: 'On-call Runbook',
       kind: 'AUDIENCE_SEAT',
       state: 'HOLD',
-      position: [0, 0.35, 8.8],
+      position: [1.9, 0.35, 8.6],
       detail: 'Illustrative gap',
       onPathToGo: true,
     },
@@ -71,7 +71,7 @@ const ILLUSTRATIVE_GRAPH: StageGraph = {
       label: 'Sales Ops',
       kind: 'AUDIENCE_SEAT',
       state: 'PASS',
-      position: [3.5, 0.35, 7.6],
+      position: [5.1, 0.35, 7.1],
       detail: 'Illustrative pass',
       onPathToGo: false,
     },
@@ -353,7 +353,7 @@ export const StoryModeScreen: React.FC = () => {
         style={{
           position: 'relative',
           zIndex: 6,
-          marginBlockStart: reducedMotion ? '12px' : '-185px',
+          marginBlockStart: reducedMotion ? '12px' : '-236px',
           padding: '0 24px 42px 24px',
           pointerEvents: 'none',
         }}
@@ -378,8 +378,8 @@ export const StoryModeScreen: React.FC = () => {
             <div
               className="story-cue-card"
               style={{
-                maxInlineSize: '435px',
-                padding: '18px 22px',
+                maxInlineSize: '430px',
+                padding: '14px 18px',
                 pointerEvents: 'auto',
               }}
             >
@@ -388,7 +388,7 @@ export const StoryModeScreen: React.FC = () => {
               </div>
               <h2
                 className="display-l"
-                style={{ marginBlockStart: '6px', fontSize: 'clamp(28px, 3.3vw, 48px)' }}
+                style={{ marginBlockStart: '4px', fontSize: 'clamp(22px, 2.5vw, 40px)' }}
               >
                 {ch.prefix}
                 <em className="story-cue-em">{ch.italic}</em>
@@ -397,9 +397,10 @@ export const StoryModeScreen: React.FC = () => {
               <p
                 className="measure-readable"
                 style={{
-                  marginBlockStart: '12px',
+                  marginBlockStart: '7px',
                   color: '#D5E0F0',
-                  lineHeight: 1.55,
+                  fontSize: '13.5px',
+                  lineHeight: 1.45,
                 }}
               >
                 {ch.body}{' '}
@@ -469,12 +470,16 @@ export const StoryModeScreen: React.FC = () => {
           progressValue={`${chapterIdx + 1} / ${STRINGS.story.chapters.length}`}
           progressRatio={(chapterIdx + 1) / STRINGS.story.chapters.length}
           scenariosCount={bootstrap?.scenarios.length ?? 0}
-          scenariosTag={workspace?.scenario.kind ?? 'None yet'}
+          scenariosTag={
+            workspace?.scenario.kind === 'DECISION_CHANGE'
+              ? 'DECISION'
+              : (workspace?.scenario.kind ?? 'Empty')
+          }
           risksCount={workspace?.consequences.length ?? 0}
-          risksTag={workspace ? STRINGS.verdictLabels[workspace.verdict.overall] : 'No scenario'}
+          risksTag={workspace ? STRINGS.verdictLabels[workspace.verdict.overall] : 'Unset'}
           risksState={workspace?.verdict.overall ?? 'NOT_ASSESSED'}
           axisState={workspace?.verdict.axes.truth.state ?? 'NOT_ASSESSED'}
-          axisLabel={workspace ? workspace.verdict.axes.truth.state : 'NOT ASSESSED'}
+          axisLabel={workspace ? workspace.verdict.axes.truth.state : 'Unset'}
           lastRunText={workspace ? formatDateShort(workspace.verdict.computedAt) : 'Not run yet'}
           ctaLabel={STRINGS.story.openStage}
           onCta={() => void finishStory()}
