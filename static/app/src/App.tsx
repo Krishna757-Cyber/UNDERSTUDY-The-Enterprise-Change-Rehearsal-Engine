@@ -37,6 +37,7 @@ import { ScenariosScreen } from './screens/ScenariosScreen';
 import { SettingsScreen, StageManagerConsoleScreen } from './screens/OperationsScreens';
 import { StoryModeScreen } from './screens/StoryModeScreen';
 import type { QualityTier } from './api/types';
+import cosmicRailExplorerUrl from './assets/cosmic-rail-explorer.webp';
 
 const NAV_ITEMS: Array<{
   route: ScreenRoute;
@@ -101,10 +102,13 @@ export const App: React.FC = () => {
         className="cosmic-nav-rail"
         style={{
           inlineSize: railCollapsed ? '68px' : '226px',
+          blockSize: '100%',
           display: 'flex',
           flexDirection: 'column',
-          padding: '14px 12px',
-          gap: '5px',
+          padding: '12px 12px 0',
+          gap: '3px',
+          overflowY: 'auto',
+          overflowX: 'hidden',
           transition: 'inline-size var(--dur-200) var(--ease-out)',
         }}
       >
@@ -113,7 +117,7 @@ export const App: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: railCollapsed ? 'center' : 'space-between',
-            marginBlockEnd: '12px',
+            marginBlockEnd: '8px',
             gap: '8px',
           }}
         >
@@ -163,6 +167,22 @@ export const App: React.FC = () => {
             </button>
           );
         })}
+
+        {!railCollapsed && (
+          <div className="nav-cliff-art" aria-hidden="true">
+            <img
+              src={cosmicRailExplorerUrl}
+              alt=""
+              style={{
+                display: 'block',
+                inlineSize: '100%',
+                blockSize: '100%',
+                objectFit: 'cover',
+                objectPosition: 'center 22%',
+              }}
+            />
+          </div>
+        )}
       </nav>
 
       {/* Main Content Column */}
