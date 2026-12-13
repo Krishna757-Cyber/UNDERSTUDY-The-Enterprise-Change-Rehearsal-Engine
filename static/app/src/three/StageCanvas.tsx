@@ -14,12 +14,19 @@ import { BlendFunction, ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { QualityTier, VerdictOverall } from '../api/types';
-import { GRADE_BY_VERDICT, lerpGrade } from './grading';
-import { stateColorHex, type StageGraph, type StageNode } from './layout';
+import { GRADE_BY_VERDICT, LightingGradeConfig, easeInOutCubic, lerpGrade } from './grading';
+import { StageGraph, StageNode, stateColorHex } from './layout';
+import {
+  DustMotes,
+  EdgeLightPulses,
+  StageArchitecture,
+  buildCurvedEdgePoints,
+} from './StageArchitecture';
+import { StageNodeView } from './StageNodes';
 
 export type SignatureTransitionKind = 'NONE' | 'LIGHTS_UP' | 'MATERIALISE' | 'SWEEP' | 'CRACK';
 
-interface StageCanvasProps {
+export interface StageCanvasProps {
   graph: StageGraph;
   verdictOverall: VerdictOverall;
   qualityTier: QualityTier;
@@ -30,333 +37,79 @@ interface StageCanvasProps {
   onSelectNode: (node: StageNode | null) => void;
 }
 
-const SPOT_CONE_VERTEX = /* glsl */ `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-// Clamp base base factor >= 0.0001 so HLSL pow(0.0, 1.8) never produces NaN on Windows GPUs.
-const SPOT_CONE_FRAGMENT = /* glsl */ `
-  uniform vec3 uColor;
-  uniform float uOpacity;
-  uniform float uTime;
-  varying vec2 vUv;
-  void main() {
-    float safeY = clamp(vUv.y, 0.0001, 1.0);
-    float fade = pow(safeY, 1.8) * 0.34 * smoothstep(0.0, 0.12, vUv.y);
-    float shimmer = 0.85 + 0.15 * sin(vUv.x * 18.0 + uTime * 0.8);
-    gl_FragColor = vec4(uColor, fade * uOpacity * shimmer);
-  }
-`;
-
-const GHOST_SCANLINE_VERTEX = /* glsl */ `
-  varying vec3 vPos;
-  void main() {
-    vPos = position;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-const GHOST_SCANLINE_FRAGMENT = /* glsl */ `
-  uniform vec3 uColor;
-  uniform float uTime;
-  uniform float uMaterialise;
-  varying vec3 vPos;
-  void main() {
-    float breath = 0.30 + 0.08 * sin(uTime * 3.77); // ~0.6 Hz
-    float scan = step(0.42, fract(vPos.y * 6.0 - uTime * 0.55));
-    float alpha = mix(breath * (0.65 + 0.35 * scan), 0.92, uMaterialise);
-    gl_FragColor = vec4(uColor, alpha);
-  }
-`;
-
 function compactNodeLabel(raw: string): string {
   const clean = raw.replace(/^\[Understudy Demo\]\s*/i, '').trim();
   return clean.length > 18 ? `${clean.slice(0, 17)}…` : clean;
 }
 
-function selectVisibleLabels(nodes: StageNode[], selectedNodeId: string | null): StageNode[] {
-  // Keep 3D stage readable: show primary structure/actors by default plus any selected node.
+function selectVisibleLabels(
+  nodes: StageNode[],
+  selectedNodeId: string | null,
+  hoveredId: string | null,
+): StageNode[] {
   const eligible = nodes.filter(
     (n) =>
       n.id === selectedNodeId ||
+      n.id === hoveredId ||
       n.kind === 'CORE' ||
       n.kind === 'GHOST' ||
       n.kind === 'AUDIENCE_SEAT' ||
       n.kind === 'CLAIM' ||
       n.kind === 'PERSON',
   );
-  const prioritized = [...eligible].sort((a, b) => {
-    const score = (n: StageNode) =>
-      n.id === selectedNodeId
-        ? 100
-        : n.kind === 'CORE'
-          ? 90
-          : n.kind === 'GHOST'
-            ? 85
-            : n.kind === 'AUDIENCE_SEAT'
-              ? 75
-              : n.kind === 'CLAIM'
-                ? 65
-                : 50;
-    return score(b) - score(a);
-  });
-  const accepted: StageNode[] = [];
-  for (const candidate of prioritized) {
-    if (accepted.length >= 16) break;
-    const tooClose = accepted.some((other) => {
-      const dx = candidate.position[0] - other.position[0];
-      const dz = candidate.position[2] - other.position[2];
-      return Math.abs(dx) < 3.2 && Math.abs(dz) < 1.8 && candidate.id !== selectedNodeId;
-    });
-    if (!tooClose) accepted.push(candidate);
-  }
-  return accepted;
-}
-
-function DustMotes({
-  count,
-  speed,
-  jitter,
-  rise,
-  colorHex,
-}: {
-  count: number;
-  speed: number;
-  jitter: number;
-  rise: number;
-  colorHex: string;
-}) {
-  const pointsRef = useRef<THREE.Points>(null);
-
-  const positions = useMemo(() => {
-    const arr = new Float32Array(count * 3);
-    for (let i = 0; i < count; i += 1) {
-      const r = 1.5 + ((i * 73) % 100) * 0.1;
-      const theta = ((i * 137.5) % 360) * (Math.PI / 180);
-      arr[i * 3] = Math.cos(theta) * r;
-      arr[i * 3 + 1] = 0.3 + ((i * 29) % 55) * 0.09;
-      arr[i * 3 + 2] = Math.sin(theta) * r;
-    }
-    return arr;
-  }, [count]);
-
-  const geom = useMemo(() => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    return g;
-  }, [positions]);
-
-  useEffect(() => () => geom.dispose(), [geom]);
-
-  useFrame((state, delta) => {
-    if (!pointsRef.current) return;
-    const attr = pointsRef.current.geometry.getAttribute('position') as THREE.BufferAttribute;
-    const arr = attr.array as Float32Array;
-    const t = state.clock.elapsedTime;
-    for (let i = 0; i < count; i += 1) {
-      const ix = i * 3;
-      let y = (arr[ix + 1] ?? 1) + rise * delta + Math.sin(t * speed + i) * jitter * 0.004;
-      if (y > 5.5) y = 0.3;
-      if (y < 0.2) y = 5.2;
-      arr[ix + 1] = y;
-      arr[ix] = (arr[ix] ?? 0) + Math.cos(t * speed + i * 0.7) * jitter * 0.003;
-    }
-    attr.needsUpdate = true;
-  });
-
-  return (
-    <points ref={pointsRef} geometry={geom}>
-      <pointsMaterial
-        color={colorHex}
-        size={0.055}
-        sizeAttenuation
-        transparent
-        opacity={0.55}
-        depthWrite={false}
-      />
-    </points>
-  );
-}
-
-function StageNodeView({
-  node,
-  selected,
-  dimmed,
-  highlightPath,
-  materialiseFactor,
-  onHover,
-  onSelect,
-}: {
-  node: StageNode;
-  selected: boolean;
-  dimmed: boolean;
-  highlightPath: boolean;
-  materialiseFactor: number;
-  onHover: (id: string | null) => void;
-  onSelect: (node: StageNode) => void;
-}) {
-  const meshRef = useRef<THREE.Mesh>(null);
-  const color = stateColorHex(node.state);
-
-  const ghostMat = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        uniforms: {
-          uColor: { value: new THREE.Color('#9FB4D9') },
-          uTime: { value: 0 },
-          uMaterialise: { value: 0 },
-        },
-        vertexShader: GHOST_SCANLINE_VERTEX,
-        fragmentShader: GHOST_SCANLINE_FRAGMENT,
-        transparent: true,
-        wireframe: true,
-        depthWrite: false,
-      }),
-    [],
-  );
-
-  useEffect(() => () => ghostMat.dispose(), [ghostMat]);
-
-  useFrame((state) => {
-    ghostMat.uniforms.uTime!.value = state.clock.elapsedTime;
-    ghostMat.uniforms.uMaterialise!.value = materialiseFactor;
-    if (meshRef.current && node.kind === 'CORE') {
-      meshRef.current.rotation.y += 0.002;
-    }
-    if (meshRef.current && node.kind === 'PAGE') {
-      meshRef.current.lookAt(0, node.position[1], 0);
-    }
-  });
-
-  const scale = selected ? 1.28 : 1;
-  const opacity = dimmed ? 0.24 : node.kind === 'GHOST' ? 0.35 : 0.94;
-
-  return (
-    <group position={node.position}>
-      {node.kind === 'GHOST' ? (
-        <mesh
-          ref={meshRef}
-          material={ghostMat}
-          scale={scale}
-          onPointerOver={(e) => {
-            e.stopPropagation();
-            onHover(node.id);
-          }}
-          onPointerOut={() => onHover(null)}
-          onClick={(e) => {
-            e.stopPropagation();
-            onSelect(node);
-          }}
-        >
-          <octahedronGeometry args={[0.38, 0]} />
-        </mesh>
-      ) : (
-        <mesh
-          ref={meshRef}
-          scale={scale}
-          onPointerOver={(e) => {
-            e.stopPropagation();
-            onHover(node.id);
-          }}
-          onPointerOut={() => onHover(null)}
-          onClick={(e) => {
-            e.stopPropagation();
-            onSelect(node);
-          }}
-        >
-          {node.kind === 'CORE' && <icosahedronGeometry args={[0.72, 1]} />}
-          {node.kind === 'CLAIM' && <octahedronGeometry args={[0.34, 0]} />}
-          {node.kind === 'WORK_ITEM' && <boxGeometry args={[0.34, 0.34, 0.34]} />}
-          {node.kind === 'PAGE' && <planeGeometry args={[0.52, 0.68]} />}
-          {node.kind === 'PERSON' && <sphereGeometry args={[0.3, 18, 18]} />}
-          {node.kind === 'AUDIENCE_SEAT' && (
-            <cylinderGeometry
-              args={[0.42, 0.46, node.state === 'PASS' ? 0.32 : 0.16, 16, 1, node.state === 'HOLD']}
-            />
-          )}
-          <meshStandardMaterial
-            color={color}
-            emissive={color}
-            emissiveIntensity={selected ? 1.05 : node.state === 'HOLD' ? 0.65 : 0.45}
-            roughness={0.35}
-            metalness={0.25}
-            transparent={dimmed || node.kind === 'AUDIENCE_SEAT'}
-            opacity={opacity}
-            wireframe={node.hypotheticalResolved}
-            side={node.kind === 'PAGE' ? THREE.DoubleSide : THREE.FrontSide}
-          />
-        </mesh>
-      )}
-
-      {(selected || (highlightPath && node.onPathToGo)) && (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.22, 0]}>
-          <ringGeometry args={[0.52, 0.6, 24]} />
-          <meshBasicMaterial color="#36D9FF" side={THREE.DoubleSide} />
-        </mesh>
-      )}
-    </group>
-  );
+  const rank = (n: StageNode): number => {
+    if (n.id === selectedNodeId) return 110;
+    if (n.id === hoveredId) return 105;
+    if (n.kind === 'CORE') return 95;
+    if (n.kind === 'GHOST') return 85;
+    if (n.kind === 'AUDIENCE_SEAT') return 75;
+    if (n.kind === 'CLAIM') return 65;
+    if (n.kind === 'PERSON') return 55;
+    return 40;
+  };
+  return [...eligible].sort((a, b) => rank(b) - rank(a)).slice(0, 18);
 }
 
 function StageSceneContent({
   graph,
-  visibleLabels,
-  labelDomMapRef,
   verdictOverall,
   qualityTier,
   selectedNodeId,
+  hoveredId,
+  setHoveredId,
   highlightPathToGo,
   transitionCue,
   storyProgress,
+  visibleLabels,
+  labelDomMapRef,
   onSelectNode,
   onQualityDowngrade,
 }: StageCanvasProps & {
+  hoveredId: string | null;
+  setHoveredId: (id: string | null) => void;
   visibleLabels: StageNode[];
   labelDomMapRef: React.RefObject<Map<string, HTMLDivElement>>;
   onQualityDowngrade: () => void;
 }) {
   const { gl, camera } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const keyLightRef = useRef<THREE.DirectionalLight>(null);
   const fillLightRef = useRef<THREE.DirectionalLight>(null);
+  const rimLightRef = useRef<THREE.PointLight>(null);
+
   const prevOverallRef = useRef<VerdictOverall>(verdictOverall);
-  const gradeFromRef = useRef(GRADE_BY_VERDICT[verdictOverall]);
-  const gradeToRef = useRef(GRADE_BY_VERDICT[verdictOverall]);
+  const gradeFromRef = useRef<LightingGradeConfig>(GRADE_BY_VERDICT[verdictOverall]);
+  const gradeToRef = useRef<LightingGradeConfig>(GRADE_BY_VERDICT[verdictOverall]);
+  const gradeCurrentRef = useRef<LightingGradeConfig>({ ...GRADE_BY_VERDICT[verdictOverall] });
   const gradeAnimRef = useRef(1);
-  const transitionTimerRef = useRef(0);
+  const transitionTimerRef = useRef(2);
   const chromaOffsetVec = useMemo(() => new THREE.Vector2(0, 0), []);
   const projVec = useMemo(() => new THREE.Vector3(), []);
 
-  const sweepConeRef = useRef<THREE.Mesh>(null);
-  const sweepMat = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        uniforms: {
-          uColor: { value: new THREE.Color('#36D9FF') },
-          uOpacity: { value: 0.35 },
-          uTime: { value: 0 },
-        },
-        vertexShader: SPOT_CONE_VERTEX,
-        fragmentShader: SPOT_CONE_FRAGMENT,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      }),
-    [],
-  );
-
-  useEffect(() => () => sweepMat.dispose(), [sweepMat]);
-
   useEffect(() => {
     if (prevOverallRef.current !== verdictOverall) {
-      gradeFromRef.current = GRADE_BY_VERDICT[prevOverallRef.current];
+      gradeFromRef.current = { ...gradeCurrentRef.current };
       gradeToRef.current = GRADE_BY_VERDICT[verdictOverall];
       gradeAnimRef.current = 0;
       prevOverallRef.current = verdictOverall;
@@ -382,22 +135,41 @@ function StageSceneContent({
     return set;
   }, [graph.edges, hoveredId, selectedNodeId]);
 
+  const curvedEdges = useMemo(
+    () =>
+      graph.edges
+        .map((edge) => {
+          const from = byId.get(edge.fromId);
+          const to = byId.get(edge.toId);
+          if (!from || !to) return null;
+          return {
+            edge,
+            from,
+            to,
+            points: buildCurvedEdgePoints(from.position, to.position),
+          };
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null),
+    [graph.edges, byId],
+  );
+
   const [bloomState, setBloomState] = useState({
     threshold: GRADE_BY_VERDICT[verdictOverall].bloomThreshold,
     intensity: GRADE_BY_VERDICT[verdictOverall].bloomIntensity,
     saturation: GRADE_BY_VERDICT[verdictOverall].saturation,
-    dustSpeed: GRADE_BY_VERDICT[verdictOverall].dustSpeed,
-    dustJitter: GRADE_BY_VERDICT[verdictOverall].dustJitter,
-    dustRise: GRADE_BY_VERDICT[verdictOverall].dustRise,
     chromaActive: false,
   });
 
   const tmpKeyColor = useMemo(() => new THREE.Color(), []);
   const tmpFillColor = useMemo(() => new THREE.Color(), []);
-  const targetLook = useMemo(() => new THREE.Vector3(0, 0.4, 1.4), []);
-  const targetCam = useMemo(() => new THREE.Vector3(0, 10.0, 18.8), []);
+  const tmpAccentFrom = useMemo(() => new THREE.Color(), []);
+  const tmpAccentTo = useMemo(() => new THREE.Color(), []);
+  const targetLook = useMemo(() => new THREE.Vector3(0, 0.5, 1.2), []);
+  const targetCam = useMemo(() => new THREE.Vector3(0, 10.4, 19.6), []);
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
+    transitionTimerRef.current += delta;
+
     if (gradeAnimRef.current < 1) {
       gradeAnimRef.current = Math.min(1, gradeAnimRef.current + delta / 0.9);
       const interpolated = lerpGrade(
@@ -407,6 +179,17 @@ function StageSceneContent({
         tmpKeyColor,
         tmpFillColor,
       );
+      const tEase = easeInOutCubic(gradeAnimRef.current);
+      const accentHex = `#${tmpAccentFrom
+        .set(gradeFromRef.current.accentColor)
+        .lerp(tmpAccentTo.set(gradeToRef.current.accentColor), tEase)
+        .getHexString()}`;
+      gradeCurrentRef.current = {
+        ...interpolated,
+        keyColor: `#${tmpKeyColor.getHexString()}`,
+        fillColor: `#${tmpFillColor.getHexString()}`,
+        accentColor: accentHex,
+      };
       gl.toneMappingExposure = interpolated.exposure;
       if (keyLightRef.current) {
         keyLightRef.current.color.copy(tmpKeyColor);
@@ -417,62 +200,66 @@ function StageSceneContent({
         fillLightRef.current.color.copy(tmpFillColor);
         fillLightRef.current.intensity = interpolated.fillIntensity;
       }
+      if (rimLightRef.current) {
+        rimLightRef.current.color.set(accentHex);
+      }
       const chromaActive = transitionCue !== 'NONE' && transitionTimerRef.current < 0.8;
       chromaOffsetVec.set(chromaActive ? 0.0008 : 0, 0);
       setBloomState({
         threshold: interpolated.bloomThreshold,
         intensity: interpolated.bloomIntensity,
         saturation: interpolated.saturation,
-        dustSpeed: interpolated.dustSpeed,
-        dustJitter: interpolated.dustJitter,
-        dustRise: interpolated.dustRise,
         chromaActive,
       });
     } else if (qualityTier === 'Performance') {
       gl.toneMappingExposure = GRADE_BY_VERDICT[verdictOverall].exposure;
     }
 
-    transitionTimerRef.current += delta;
-    sweepMat.uniforms.uTime!.value = state.clock.elapsedTime;
-    if (sweepConeRef.current) {
-      if (transitionCue === 'SWEEP') {
-        sweepConeRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 1.4) * 0.8;
-        sweepMat.uniforms.uOpacity!.value = 0.58;
-      } else {
-        sweepConeRef.current.rotation.y = 0;
-        sweepMat.uniforms.uOpacity!.value = verdictOverall === 'GO' ? 0.42 : 0.24;
-      }
-    }
-
     if (typeof storyProgress === 'number') {
       const p = storyProgress;
       const angle = -0.35 + p * 1.15;
-      const radius = 19.2 - p * 4.8;
+      const radius = 19.6 - p * 4.8;
       camera.position.lerp(
-        targetCam.set(Math.sin(angle) * radius, 9.8 - p * 2.2, Math.cos(angle) * radius),
+        targetCam.set(Math.sin(angle) * radius, 10.2 - p * 2.3, Math.cos(angle) * radius),
         0.1,
       );
-      camera.lookAt(0, 0.4, 1.4);
+      camera.lookAt(0, 0.5, 1.2);
     } else if (selectedNodeId && byId.has(selectedNodeId) && controlsRef.current) {
       const node = byId.get(selectedNodeId)!;
       targetLook.set(node.position[0], node.position[1], node.position[2]);
       controlsRef.current.target.lerp(targetLook, 0.12);
     }
 
-    // Project collision-avoided labels smoothly into pure DOM overlay without React re-renders
+    // Real 2D screen-space collision avoidance so labels never overlap Core or siblings
     const map = labelDomMapRef.current;
     if (map) {
       camera.updateMatrixWorld();
+      const placed: { x: number; y: number }[] = [];
       for (const n of visibleLabels) {
         const el = map.get(n.id);
         if (!el) continue;
-        projVec.set(n.position[0], n.position[1] + 0.7, n.position[2]).project(camera);
+        const yOff = n.kind === 'CORE' ? 1.12 : n.kind === 'AUDIENCE_SEAT' ? 0.45 : 0.62;
+        projVec.set(n.position[0], n.position[1] + yOff, n.position[2]).project(camera);
         if (projVec.z > 1 || projVec.z < -1) {
           el.style.opacity = '0';
           continue;
         }
-        const xPct = Math.min(92, Math.max(8, (projVec.x * 0.5 + 0.5) * 100));
-        const yPct = Math.min(89, Math.max(10, (-projVec.y * 0.5 + 0.5) * 100));
+        const xPct = Math.min(91, Math.max(9, (projVec.x * 0.5 + 0.5) * 100));
+        let yPct = Math.min(89, Math.max(9, (-projVec.y * 0.5 + 0.5) * 100));
+        const isPriority = n.id === selectedNodeId || n.id === hoveredId || n.kind === 'CORE';
+        const overlaps = (cx: number, cy: number) =>
+          placed.some((p) => Math.abs(p.x - cx) < 16.5 && Math.abs(p.y - cy) < 6.6);
+
+        if (overlaps(xPct, yPct)) {
+          const nudgedY = Math.max(8, yPct - 7.0);
+          if (!overlaps(xPct, nudgedY)) {
+            yPct = nudgedY;
+          } else if (!isPriority) {
+            el.style.opacity = '0';
+            continue;
+          }
+        }
+        placed.push({ x: xPct, y: yPct });
         el.style.left = `${xPct.toFixed(2)}%`;
         el.style.top = `${yPct.toFixed(2)}%`;
         el.style.opacity = '1';
@@ -480,57 +267,75 @@ function StageSceneContent({
     }
   });
 
-  const materialiseFactor = transitionCue === 'MATERIALISE' ? 0.85 : 0;
-  const dustCount = qualityTier === 'Cinematic' ? 900 : qualityTier === 'Balanced' ? 540 : 280;
+  const activeGrade = GRADE_BY_VERDICT[verdictOverall];
+  const dustCount = qualityTier === 'Cinematic' ? 750 : qualityTier === 'Balanced' ? 460 : 240;
+  const lightsUpBoost =
+    transitionCue === 'LIGHTS_UP' && transitionTimerRef.current < 1.4
+      ? 1 - transitionTimerRef.current / 1.4
+      : 0;
+  const pulseProgress =
+    transitionCue === 'LIGHTS_UP' && transitionTimerRef.current < 1.35
+      ? transitionTimerRef.current / 1.35
+      : 0;
 
   return (
     <>
       <PerformanceMonitor onDecline={onQualityDowngrade} />
       <color attach="background" args={['#05070C']} />
-      <fog attach="fog" args={['#05070C', 18, 42]} />
+      <fog attach="fog" args={['#05070C', 20, 46]} />
 
-      <ambientLight intensity={0.28} />
+      <hemisphereLight args={['#B8D0F8', '#080D18', 0.34]} />
+      <ambientLight intensity={0.22} />
       <directionalLight
         ref={keyLightRef}
-        position={GRADE_BY_VERDICT[verdictOverall].keyPos}
-        intensity={GRADE_BY_VERDICT[verdictOverall].keyIntensity}
-        color={GRADE_BY_VERDICT[verdictOverall].keyColor}
+        position={activeGrade.keyPos}
+        intensity={activeGrade.keyIntensity}
+        color={activeGrade.keyColor}
       />
       <directionalLight
         ref={fillLightRef}
         position={[8, 6, -6]}
-        intensity={GRADE_BY_VERDICT[verdictOverall].fillIntensity}
-        color={GRADE_BY_VERDICT[verdictOverall].fillColor}
+        intensity={activeGrade.fillIntensity}
+        color={activeGrade.fillColor}
+      />
+      <pointLight
+        ref={rimLightRef}
+        position={[0, 2.2, 0]}
+        intensity={0.95}
+        distance={14}
+        decay={2}
+        color={activeGrade.accentColor}
       />
 
-      {/* Procedural Stage Floor & Dais */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]}>
-        <circleGeometry args={[12.5, 64]} />
-        <meshStandardMaterial color="#080B12" roughness={0.85} metalness={0.15} />
-      </mesh>
-      <mesh position={[0, 0.15, 0]}>
-        <cylinderGeometry args={[1.45, 1.65, 0.3, 24]} />
-        <meshStandardMaterial color="#101827" roughness={0.55} metalness={0.4} />
-      </mesh>
-
-      {/* Volumetric Spotlight Cone */}
-      <mesh ref={sweepConeRef} position={[0, 5.2, 1.5]} material={sweepMat}>
-        <coneGeometry args={[4.4, 10.2, 24, 1, true]} />
-      </mesh>
-
-      <DustMotes
-        count={dustCount}
-        speed={bloomState.dustSpeed}
-        jitter={bloomState.dustJitter}
-        rise={bloomState.dustRise}
-        colorHex={GRADE_BY_VERDICT[verdictOverall].accentColor}
+      <StageArchitecture
+        gradeRef={gradeCurrentRef}
+        verdictAccentHex={stateColorHex(
+          verdictOverall === 'GO'
+            ? 'PASS'
+            : verdictOverall === 'HOLD'
+              ? 'HOLD'
+              : verdictOverall === 'REVIEW'
+                ? 'REVIEW'
+                : 'INSUFFICIENT',
+        )}
+        keyHex={activeGrade.keyColor}
+        fillHex={activeGrade.fillColor}
+        sweepActive={transitionCue === 'SWEEP'}
+        pulseProgress={pulseProgress}
+        renderSpotCones={qualityTier !== 'Performance'}
       />
 
-      {/* Verified Edges */}
-      {graph.edges.map((edge) => {
-        const from = byId.get(edge.fromId);
-        const to = byId.get(edge.toId);
-        if (!from || !to) return null;
+      <DustMotes count={dustCount} gradeRef={gradeCurrentRef} />
+
+      <EdgeLightPulses
+        edges={graph.edges}
+        nodeMap={byId}
+        accentHex={transitionCue === 'LIGHTS_UP' ? '#48D9A0' : activeGrade.accentColor}
+        lightsUpBoost={lightsUpBoost}
+      />
+
+      {/* Curved Architectural Graph Edges */}
+      {curvedEdges.map(({ edge, from, to, points }) => {
         const dimmed = activeNeighborIds
           ? !activeNeighborIds.has(from.id) && !activeNeighborIds.has(to.id)
           : false;
@@ -544,26 +349,27 @@ function StageSceneContent({
         return (
           <Line
             key={edge.id}
-            points={[from.position, to.position]}
+            points={points}
             color={edgeColor}
-            lineWidth={edge.brokenAdjacent ? 1.8 : 1}
+            lineWidth={edge.brokenAdjacent ? 1.85 : 1.05}
             transparent
-            opacity={dimmed ? 0.09 : edge.brokenAdjacent ? 0.78 : 0.35}
+            opacity={dimmed ? 0.08 : edge.brokenAdjacent ? 0.8 : 0.36}
             dashed={edge.dashed}
             dashScale={4}
           />
         );
       })}
 
-      {/* Stage Nodes */}
+      {/* Procedural Multi-Part Stage Nodes */}
       {graph.nodes.map((node) => (
         <StageNodeView
           key={node.id}
           node={node}
           selected={selectedNodeId === node.id}
+          hovered={hoveredId === node.id}
           dimmed={activeNeighborIds ? !activeNeighborIds.has(node.id) : false}
           highlightPath={highlightPathToGo}
-          materialiseFactor={materialiseFactor}
+          crackActive={transitionCue === 'CRACK'}
           onHover={setHoveredId}
           onSelect={(n) => onSelectNode(n)}
         />
@@ -572,7 +378,7 @@ function StageSceneContent({
       {typeof storyProgress !== 'number' && (
         <OrbitControls
           ref={controlsRef}
-          target={[0, 0.4, 1.4]}
+          target={[0, 0.5, 1.2]}
           enableDamping
           dampingFactor={0.08}
           minDistance={4}
@@ -616,12 +422,13 @@ function StageSceneContent({
 const StageCanvas: React.FC<StageCanvasProps> = (props) => {
   const [paused, setPaused] = useState(typeof document !== 'undefined' ? document.hidden : false);
   const [adaptiveTier, setAdaptiveTier] = useState<QualityTier>(props.qualityTier);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const labelDomMapRef = useRef<Map<string, HTMLDivElement>>(new Map());
 
   const visibleLabels = useMemo(
-    () => selectVisibleLabels(props.graph.nodes, props.selectedNodeId),
-    [props.graph.nodes, props.selectedNodeId],
+    () => selectVisibleLabels(props.graph.nodes, props.selectedNodeId, hoveredId),
+    [props.graph.nodes, props.selectedNodeId, hoveredId],
   );
 
   useEffect(() => {
@@ -656,7 +463,7 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
       style={{
         inlineSize: '100%',
         blockSize: '100%',
-        minBlockSize: '420px',
+        minBlockSize: props.storyProgress !== undefined ? '340px' : '420px',
         position: 'relative',
         backgroundColor: '#05070C',
       }}
@@ -664,7 +471,7 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
       <Canvas
         dpr={adaptiveTier === 'Cinematic' ? [1, 2] : adaptiveTier === 'Balanced' ? [1, 1.5] : 1}
         frameloop={paused ? 'never' : 'always'}
-        camera={{ position: [0, 10.0, 18.8], fov: 40, near: 0.1, far: 80 }}
+        camera={{ position: [0, 10.4, 19.6], fov: 40, near: 0.1, far: 80 }}
         gl={{
           alpha: false,
           antialias: adaptiveTier !== 'Performance',
@@ -676,6 +483,8 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
       >
         <StageSceneContent
           {...props}
+          hoveredId={hoveredId}
+          setHoveredId={setHoveredId}
           visibleLabels={visibleLabels}
           labelDomMapRef={labelDomMapRef}
           qualityTier={adaptiveTier}
@@ -685,7 +494,7 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
         />
       </Canvas>
 
-      {/* Projected 2D label layer without nested React roots */}
+      {/* Projected 2D label layer with screen-space collision avoidance */}
       <div
         aria-hidden="true"
         style={{
@@ -707,10 +516,14 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
               left: '50%',
               top: '50%',
               transform: 'translate(-50%, -50%)',
-              backgroundColor: 'rgba(8, 11, 18, 0.82)',
-              border: `1px solid ${props.selectedNodeId === n.id ? '#36D9FF' : 'rgba(150,185,235,0.22)'}`,
+              backgroundColor: 'rgba(8, 11, 18, 0.86)',
+              border: `1px solid ${
+                props.selectedNodeId === n.id || hoveredId === n.id
+                  ? '#36D9FF'
+                  : 'rgba(150,185,235,0.24)'
+              }`,
               borderRadius: '6px',
-              padding: '2px 7px',
+              padding: '2px 8px',
               color: '#F3F7FC',
               fontFamily: 'var(--font-mono)',
               fontSize: '10px',

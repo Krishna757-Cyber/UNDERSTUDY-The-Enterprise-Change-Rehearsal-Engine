@@ -246,8 +246,8 @@ export const StoryModeScreen: React.FC = () => {
         style={{
           position: 'sticky',
           top: '56px',
-          blockSize: 'min(520px, calc(100vh - 180px))',
-          minBlockSize: '420px',
+          blockSize: 'min(480px, calc(100vh - 200px))',
+          minBlockSize: '340px',
           marginInline: '16px',
           marginBlockStart: '12px',
           borderRadius: '14px',
@@ -308,8 +308,8 @@ export const StoryModeScreen: React.FC = () => {
         style={{
           position: 'relative',
           zIndex: 6,
-          marginBlockStart: reducedMotion ? '12px' : '-275px',
-          padding: '24px 24px 64px 24px',
+          marginBlockStart: reducedMotion ? '12px' : '-205px',
+          padding: '0 24px 64px 24px',
           pointerEvents: 'none',
         }}
       >
@@ -317,11 +317,12 @@ export const StoryModeScreen: React.FC = () => {
           <section
             key={ch.cue}
             style={{
-              minBlockSize: reducedMotion ? 'auto' : '62vh',
-              paddingBlock: '28px',
+              minBlockSize: reducedMotion ? 'auto' : '54vh',
+              paddingBlockStart: idx === 0 ? '0px' : '24px',
+              paddingBlockEnd: '28px',
               display: 'flex',
               flexDirection: 'column',
-              justifyContent: 'center',
+              justifyContent: 'flex-start',
               opacity: reducedMotion || idx === chapterIdx ? 1 : 0.72,
               transition: 'opacity var(--dur-320) var(--ease-out)',
             }}
@@ -336,7 +337,10 @@ export const StoryModeScreen: React.FC = () => {
               <div className="cue-label">
                 {ch.cue} · {STRINGS.story.illustrativeLabel}
               </div>
-              <h2 className="display-l" style={{ marginBlockStart: '8px' }}>
+              <h2
+                className="display-l"
+                style={{ marginBlockStart: '6px', fontSize: 'clamp(28px, 3.3vw, 48px)' }}
+              >
                 {ch.prefix}
                 <em>{ch.italic}</em>
                 {ch.suffix}
