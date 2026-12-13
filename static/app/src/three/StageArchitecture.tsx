@@ -1,5 +1,5 @@
-import React, { useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { LightingGradeConfig } from './grading';
 import { StageEdge, StageNode } from './layout';
@@ -8,6 +8,8 @@ import {
   SPOT_CONE_VERTEX,
   STAGE_FLOOR_FRAGMENT,
   STAGE_FLOOR_VERTEX,
+  STAGE_HAZE_FRAGMENT,
+  STAGE_HAZE_VERTEX,
 } from './StageShaders';
 
 export function buildCurvedEdgePoints(
@@ -17,7 +19,7 @@ export function buildCurvedEdgePoints(
   const mx = (from[0] + to[0]) * 0.5;
   const mz = (from[2] + to[2]) * 0.5;
   const span = Math.hypot(to[0] - from[0], to[2] - from[2]);
-  const my = Math.max(from[1], to[1]) + Math.min(1.15, span * 0.14);
+  const my = Math.max(from[1], to[1]) + Math.min(1.18, span * 0.14);
   const pts: [number, number, number][] = [];
   const segs = 12;
   for (let i = 0; i <= segs; i += 1) {
@@ -31,6 +33,122 @@ export function buildCurvedEdgePoints(
   return pts;
 }
 
+const BackstageStudioEnv: React.FC = () => {
+  const { gl, scene } = useThree();
+
+  useEffect(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const envScene = new THREE.Scene();
+    envScene.background = new THREE.Color('#04060B');
+
+    const geos: THREE.BufferGeometry[] = [];
+    const mats: THREE.Material[] = [];
+
+    const addStrip = (
+      pos: [number, number, number],
+      look: [number, number, number],
+      size: [number, number],
+      color: string,
+      intensity: number,
+    ) => {
+      const g = new THREE.PlaneGeometry(size[0], size[1]);
+      const m = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(color).multiplyScalar(intensity),
+        side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(g, m);
+      mesh.position.set(...pos);
+      mesh.lookAt(...look);
+      envScene.add(mesh);
+      geos.push(g);
+      mats.push(m);
+    };
+
+    // Sculptural Backstage Cinema studio softboxes for metallic edge reflections
+    addStrip([0, 10, 0], [0, 0, 0], [12, 6], '#9FC4FF', 1.8);
+    addStrip([-10, 4, 6], [0, 0, 0], [5, 10], '#FFE6C4', 2.4);
+    addStrip([10, 5, -5], [0, 0, 0], [5, 10], '#36D9FF', 2.2);
+    addStrip([0, 3, -11], [0, 0, 0], [10, 4], '#668CFF', 1.9);
+
+    const rt = pmrem.fromScene(envScene, 0.04);
+    scene.environment = rt.texture;
+    scene.environmentIntensity = 0.85;
+
+    return () => {
+      scene.environment = null;
+      rt.dispose();
+      pmrem.dispose();
+      geos.forEach((g) => g.dispose());
+      mats.forEach((m) => m.dispose());
+    };
+  }, [gl, scene]);
+
+  return null;
+};
+
+const TrussLatticeRing: React.FC = () => {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const count = 24;
+
+  useEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    const a = new THREE.Vector3();
+    const b = new THREE.Vector3();
+    const dir = new THREE.Vector3();
+    const up = new THREE.Vector3(0, 1, 0);
+
+    for (let i = 0; i < count; i += 1) {
+      const angA = (i / count) * Math.PI * 2;
+      const angB = ((i + 0.5) / count) * Math.PI * 2;
+      a.set(Math.cos(angA) * 7.8, 0, Math.sin(angA) * 7.8);
+      b.set(Math.cos(angB) * 7.55, -0.26, Math.sin(angB) * 7.55);
+      dir.subVectors(b, a);
+      const len = dir.length();
+      dummy.position.addVectors(a, b).multiplyScalar(0.5);
+      dummy.quaternion.setFromUnitVectors(up, dir.normalize());
+      dummy.scale.set(1, len, 1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  }, []);
+
+  return (
+    <instancedMesh ref={meshRef} args={[undefined, undefined, count]}>
+      <cylinderGeometry args={[0.016, 0.016, 1, 6]} />
+      <meshStandardMaterial color="#384F75" metalness={0.88} roughness={0.26} />
+    </instancedMesh>
+  );
+};
+
+const DaisCleatsRing: React.FC = () => {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const count = 8;
+
+  useEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < count; i += 1) {
+      const ang = (i / count) * Math.PI * 2 + Math.PI / 8;
+      dummy.position.set(Math.cos(ang) * 1.62, 0.14, Math.sin(ang) * 1.62);
+      dummy.rotation.set(0, -ang, 0);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  }, []);
+
+  return (
+    <instancedMesh ref={meshRef} args={[undefined, undefined, count]}>
+      <boxGeometry args={[0.16, 0.06, 0.07]} />
+      <meshStandardMaterial color="#4C648C" metalness={0.9} roughness={0.22} />
+    </instancedMesh>
+  );
+};
+
 export const EdgeLightPulses: React.FC<{
   edges: StageEdge[];
   nodeMap: Map<string, StageNode>;
@@ -40,16 +158,12 @@ export const EdgeLightPulses: React.FC<{
   const pointsRef = useRef<THREE.Points>(null);
 
   const pairs = useMemo(() => {
-    const list: {
-      from: [number, number, number];
-      to: [number, number, number];
-      broken: boolean;
-    }[] = [];
+    const list: { from: [number, number, number]; to: [number, number, number] }[] = [];
     for (const e of edges) {
       const a = nodeMap.get(e.fromId);
       const b = nodeMap.get(e.toId);
       if (a && b) {
-        list.push({ from: a.position, to: b.position, broken: e.brokenAdjacent });
+        list.push({ from: a.position, to: b.position });
       }
     }
     return list.slice(0, 72);
@@ -65,7 +179,7 @@ export const EdgeLightPulses: React.FC<{
   useFrame(({ clock }) => {
     if (!pointsRef.current || pairs.length === 0) return;
     const posAttr = geometry.getAttribute('position') as THREE.BufferAttribute;
-    const tBase = clock.elapsedTime * (0.34 + lightsUpBoost * 0.72);
+    const tBase = clock.elapsedTime * (0.36 + lightsUpBoost * 0.72);
     for (let i = 0; i < pairs.length; i += 1) {
       const pair = pairs[i];
       if (!pair) continue;
@@ -74,7 +188,7 @@ export const EdgeLightPulses: React.FC<{
       const mx = (pair.from[0] + pair.to[0]) * 0.5;
       const mz = (pair.from[2] + pair.to[2]) * 0.5;
       const span = Math.hypot(pair.to[0] - pair.from[0], pair.to[2] - pair.from[2]);
-      const my = Math.max(pair.from[1], pair.to[1]) + Math.min(1.15, span * 0.14);
+      const my = Math.max(pair.from[1], pair.to[1]) + Math.min(1.18, span * 0.14);
       posAttr.setXYZ(
         i,
         inv * inv * pair.from[0] + 2 * inv * u * mx + u * u * pair.to[0],
@@ -94,7 +208,7 @@ export const EdgeLightPulses: React.FC<{
         size={0.14}
         sizeAttenuation
         transparent
-        opacity={0.82}
+        opacity={0.88}
         depthWrite={false}
         blending={THREE.AdditiveBlending}
       />
@@ -113,9 +227,9 @@ export const DustMotes: React.FC<{
     const pos = new Float32Array(count * 3);
     const base = new Float32Array(count * 3);
     for (let i = 0; i < count; i += 1) {
-      const r = 1.6 + (((i * 73) % 100) / 100) * 10.8;
+      const r = 1.6 + (((i * 73) % 100) / 100) * 11.4;
       const a = ((i * 137.5) % 360) * (Math.PI / 180);
-      const y = 0.25 + (((i * 29) % 100) / 100) * 6.8;
+      const y = 0.25 + (((i * 29) % 100) / 100) * 7.0;
       pos[i * 3] = Math.cos(a) * r;
       pos[i * 3 + 1] = y;
       pos[i * 3 + 2] = Math.sin(a) * r;
@@ -139,7 +253,7 @@ export const DustMotes: React.FC<{
       const jitter = g.dustJitter * 0.16;
       const nx = bx + Math.sin(t + i * 0.41) * (0.14 + jitter);
       const nz = bz + Math.cos(t * 0.9 + i * 0.37) * (0.14 + jitter);
-      const ny = ((by + t * (0.28 + g.dustRise * 0.42)) % 6.8) + 0.25;
+      const ny = ((by + t * (0.28 + g.dustRise * 0.42)) % 7.0) + 0.25;
       posAttr.setXYZ(i, nx, ny, nz);
     }
     posAttr.needsUpdate = true;
@@ -149,7 +263,7 @@ export const DustMotes: React.FC<{
     <points ref={pointsRef} geometry={geometry}>
       <pointsMaterial
         color="#DCE9FF"
-        size={0.042}
+        size={0.044}
         sizeAttenuation
         transparent
         opacity={0.34}
@@ -194,8 +308,8 @@ const SpotFixtureWithBeam: React.FC<SpotConeFixtureProps> = ({
 
   const uniforms = useMemo(
     () => ({
-      uColor: { value: new THREE.Color(colorHex) },
-      uIntensity: { value: intensity },
+      uColor: { value: new THREE.Color('#36D9FF') },
+      uIntensity: { value: 0.7 },
       uTime: { value: 0 },
     }),
     [],
@@ -215,26 +329,34 @@ const SpotFixtureWithBeam: React.FC<SpotConeFixtureProps> = ({
 
   return (
     <group>
-      {/* Par-Can spotlight housing mounted to truss */}
+      {/* Articulated Fresnel Par-Can housing + clamp yoke mounted to truss */}
       <group position={position} quaternion={quaternion}>
-        <mesh position={[0, 0.14, 0]}>
-          <cylinderGeometry args={[0.14, 0.17, 0.42, 16]} />
-          <meshStandardMaterial color="#182336" metalness={0.85} roughness={0.28} />
+        <mesh position={[0, 0.28, 0]}>
+          <cylinderGeometry args={[0.04, 0.04, 0.18, 10]} />
+          <meshStandardMaterial color="#3A5075" metalness={0.88} roughness={0.22} />
         </mesh>
-        <mesh position={[0, -0.07, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[0.14, 16]} />
+        <mesh position={[0, 0.11, 0]}>
+          <cylinderGeometry args={[0.16, 0.2, 0.44, 18]} />
+          <meshStandardMaterial color="#1C2940" metalness={0.86} roughness={0.26} />
+        </mesh>
+        <mesh position={[0, -0.11, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.19, 0.022, 8, 24]} />
+          <meshStandardMaterial color="#46608A" metalness={0.9} roughness={0.2} />
+        </mesh>
+        <mesh position={[0, -0.1, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.16, 18]} />
           <meshStandardMaterial
             color={colorHex}
             emissive={colorHex}
-            emissiveIntensity={1.35}
-            roughness={0.2}
+            emissiveIntensity={1.65}
+            roughness={0.18}
           />
         </mesh>
       </group>
 
       {renderCone && (
         <mesh position={beamCenter} quaternion={quaternion}>
-          <coneGeometry args={[beamRadius, beamLength, 40, 1, true]} />
+          <coneGeometry args={[beamRadius, beamLength, 44, 1, true]} />
           <shaderMaterial
             ref={matRef}
             vertexShader={SPOT_CONE_VERTEX}
@@ -269,19 +391,40 @@ export const StageArchitecture: React.FC<{
   renderSpotCones,
 }) => {
   const floorMatRef = useRef<THREE.ShaderMaterial>(null);
+  const hazeMatRef = useRef<THREE.ShaderMaterial>(null);
   const sweepAngleRef = useRef(0);
   const [sweepTarget, setSweepTarget] = React.useState<[number, number, number]>([0, 0.85, 0]);
 
   const floorUniforms = useMemo(
     () => ({
       uTime: { value: 0 },
-      uKeyColor: { value: new THREE.Color(keyHex) },
-      uAccentColor: { value: new THREE.Color(verdictAccentHex) },
+      uKeyColor: { value: new THREE.Color('#36D9FF') },
+      uAccentColor: { value: new THREE.Color('#36D9FF') },
       uKeyStrength: { value: 1.0 },
       uPulseProgress: { value: 0 },
     }),
     [],
   );
+
+  const hazeUniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uColor: { value: new THREE.Color('#36D9FF') },
+    }),
+    [],
+  );
+
+  const prosceniumPillars = useMemo(() => {
+    const angles = [-0.86, -0.7, -0.56, -0.44, -0.3, -0.14];
+    return angles.map((a) => {
+      const ang = a * Math.PI;
+      return {
+        key: a,
+        pos: [Math.cos(ang) * 12.6, 2.4, Math.sin(ang) * 12.6] as [number, number, number],
+        yaw: Math.atan2(-Math.cos(ang), -Math.sin(ang)),
+      };
+    });
+  }, []);
 
   useFrame(({ clock }, delta) => {
     const u = floorMatRef.current?.uniforms;
@@ -291,6 +434,11 @@ export const StageArchitecture: React.FC<{
       u.uAccentColor?.value.set(gradeRef.current.accentColor);
       if (u.uKeyStrength) u.uKeyStrength.value = gradeRef.current.keyIntensity / 2.2;
       if (u.uPulseProgress) u.uPulseProgress.value = pulseProgress;
+    }
+    const hu = hazeMatRef.current?.uniforms;
+    if (hu) {
+      if (hu.uTime) hu.uTime.value = clock.elapsedTime;
+      hu.uColor?.value.set(gradeRef.current.accentColor);
     }
     if (sweepActive) {
       sweepAngleRef.current += delta * 2.1;
@@ -304,9 +452,11 @@ export const StageArchitecture: React.FC<{
 
   return (
     <group>
-      {/* Procedural brushed-obsidian backstage deck with concentric cue rings */}
+      <BackstageStudioEnv />
+
+      {/* Procedural linear-obsidian backstage deck with concentric cue rings */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
-        <circleGeometry args={[16.2, 96]} />
+        <circleGeometry args={[16.6, 96]} />
         <shaderMaterial
           ref={floorMatRef}
           vertexShader={STAGE_FLOOR_VERTEX}
@@ -315,37 +465,52 @@ export const StageArchitecture: React.FC<{
         />
       </mesh>
 
+      {/* Low-lying stage haze aura around central Dais */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]}>
+        <circleGeometry args={[8.6, 64]} />
+        <shaderMaterial
+          ref={hazeMatRef}
+          vertexShader={STAGE_HAZE_VERTEX}
+          fragmentShader={STAGE_HAZE_FRAGMENT}
+          uniforms={hazeUniforms}
+          transparent
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </mesh>
+
       {/* Three-tier stepped gunmetal & obsidian Center Dais */}
       <group position={[0, 0, 0]}>
         <mesh position={[0, 0.05, 0]} receiveShadow>
-          <cylinderGeometry args={[1.92, 2.08, 0.14, 48]} />
-          <meshStandardMaterial color="#0A101C" metalness={0.74} roughness={0.34} />
+          <cylinderGeometry args={[1.98, 2.14, 0.14, 56]} />
+          <meshStandardMaterial color="#0C1322" metalness={0.82} roughness={0.28} />
         </mesh>
         <mesh position={[0, 0.19, 0]} receiveShadow>
-          <cylinderGeometry args={[1.42, 1.56, 0.14, 48]} />
-          <meshStandardMaterial color="#0F1829" metalness={0.8} roughness={0.28} />
+          <cylinderGeometry args={[1.46, 1.6, 0.14, 56]} />
+          <meshStandardMaterial color="#121C30" metalness={0.86} roughness={0.22} />
         </mesh>
         <mesh position={[0, 0.31, 0]} receiveShadow>
-          <cylinderGeometry args={[0.92, 1.04, 0.12, 36]} />
-          <meshStandardMaterial color="#152136" metalness={0.86} roughness={0.22} />
+          <cylinderGeometry args={[0.94, 1.06, 0.12, 44]} />
+          <meshStandardMaterial color="#182740" metalness={0.9} roughness={0.18} />
         </mesh>
+        <DaisCleatsRing />
         {/* Verdict emissive perimeter rail */}
         <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.27, 0]}>
-          <torusGeometry args={[1.49, 0.024, 12, 72]} />
+          <torusGeometry args={[1.53, 0.025, 12, 72]} />
           <meshStandardMaterial
             color={verdictAccentHex}
             emissive={verdictAccentHex}
-            emissiveIntensity={1.15}
-            roughness={0.25}
+            emissiveIntensity={1.25}
+            roughness={0.2}
           />
         </mesh>
         <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.38, 0]}>
-          <torusGeometry args={[0.95, 0.015, 10, 56]} />
+          <torusGeometry args={[0.96, 0.016, 10, 56]} />
           <meshStandardMaterial
             color="#36D9FF"
             emissive="#36D9FF"
-            emissiveIntensity={0.45}
-            roughness={0.3}
+            emissiveIntensity={0.58}
+            roughness={0.22}
           />
         </mesh>
       </group>
@@ -353,79 +518,112 @@ export const StageArchitecture: React.FC<{
       {/* Front-House Audience Riser Arcs (r = 8.95..10.05 spanning 0.12pi..0.88pi) */}
       <group>
         <mesh rotation={[Math.PI / 2, 0, Math.PI * 0.12]} position={[0, 0.03, 0]}>
-          <torusGeometry args={[8.95, 0.045, 8, 64, Math.PI * 0.76]} />
-          <meshStandardMaterial color="#1A2840" metalness={0.78} roughness={0.32} />
+          <torusGeometry args={[8.95, 0.05, 8, 64, Math.PI * 0.76]} />
+          <meshStandardMaterial color="#233452" metalness={0.86} roughness={0.25} />
         </mesh>
         <mesh rotation={[Math.PI / 2, 0, Math.PI * 0.12]} position={[0, 0.06, 0]}>
-          <torusGeometry args={[10.05, 0.055, 8, 64, Math.PI * 0.76]} />
-          <meshStandardMaterial color="#142034" metalness={0.78} roughness={0.35} />
+          <torusGeometry args={[10.05, 0.06, 8, 64, Math.PI * 0.76]} />
+          <meshStandardMaterial color="#1B2942" metalness={0.86} roughness={0.28} />
         </mesh>
       </group>
 
-      {/* Overhead Circular Rigging Truss Ring (y = 6.25, r = 7.8) */}
+      {/* Rear Backstage Proscenium Fly-Tower Pylons */}
+      <group>
+        {prosceniumPillars.map((p) => (
+          <group key={p.key} position={p.pos} rotation={[0, p.yaw, 0]}>
+            <mesh>
+              <boxGeometry args={[0.38, 4.8, 0.18]} />
+              <meshStandardMaterial color="#0D1524" metalness={0.84} roughness={0.3} />
+            </mesh>
+            <mesh position={[0, 0, 0.095]}>
+              <boxGeometry args={[0.04, 4.3, 0.015]} />
+              <meshStandardMaterial
+                color={verdictAccentHex}
+                emissive={verdictAccentHex}
+                emissiveIntensity={0.32}
+                roughness={0.25}
+              />
+            </mesh>
+          </group>
+        ))}
+      </group>
+
+      {/* Overhead Circular Box-Truss Ring (y = 6.25, r = 7.8) with 24 instanced diagonals */}
       <group position={[0, 6.25, 0]}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[7.8, 0.065, 10, 72]} />
+          <torusGeometry args={[7.8, 0.065, 10, 84]} />
           <meshStandardMaterial
-            color="#2B3F60"
+            color="#354C73"
             emissive="#16253E"
-            emissiveIntensity={0.45}
-            metalness={0.88}
-            roughness={0.26}
+            emissiveIntensity={0.42}
+            metalness={0.9}
+            roughness={0.22}
           />
         </mesh>
-        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.24, 0]}>
-          <torusGeometry args={[7.55, 0.038, 8, 72]} />
+        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.26, 0]}>
+          <torusGeometry args={[7.55, 0.04, 8, 84]} />
           <meshStandardMaterial
-            color="#344B70"
+            color="#3D5680"
             emissive="#1A2C4A"
             emissiveIntensity={0.35}
-            metalness={0.86}
-            roughness={0.28}
+            metalness={0.88}
+            roughness={0.24}
           />
         </mesh>
+        <TrussLatticeRing />
         {[0, 1, 2, 3, 4, 5].map((idx) => {
           const ang = (idx / 6) * Math.PI * 2 + 0.4;
           return (
-            <mesh key={idx} position={[Math.cos(ang) * 7.68, -0.12, Math.sin(ang) * 7.68]}>
+            <mesh key={idx} position={[Math.cos(ang) * 7.68, -0.13, Math.sin(ang) * 7.68]}>
               <boxGeometry args={[0.14, 0.28, 0.14]} />
               <meshStandardMaterial
                 color="#36D9FF"
                 emissive="#36D9FF"
-                emissiveIntensity={0.32}
-                metalness={0.8}
-                roughness={0.3}
+                emissiveIntensity={0.45}
+                metalness={0.84}
+                roughness={0.22}
               />
             </mesh>
           );
         })}
         {[0, Math.PI * 0.5, Math.PI, Math.PI * 1.5].map((ang) => (
           <mesh key={ang} position={[Math.cos(ang) * 7.7, 2.2, Math.sin(ang) * 7.7]}>
-            <cylinderGeometry args={[0.03, 0.03, 4.4, 8]} />
-            <meshStandardMaterial color="#263956" metalness={0.82} roughness={0.32} />
+            <cylinderGeometry args={[0.025, 0.025, 4.4, 8]} />
+            <meshStandardMaterial color="#2D4264" metalness={0.88} roughness={0.26} />
           </mesh>
         ))}
       </group>
 
-      {/* Primary Overhead Key Spotlight + Volumetric Fresnel Cone (bolted on r=7.8 truss) */}
+      {/* Primary Overhead Key Spotlight + Volumetric Shaft (left truss) */}
       <SpotFixtureWithBeam
-        position={[-4.8, 5.95, 6.15]}
+        position={[-4.8, 5.92, 6.15]}
         targetPos={sweepActive ? sweepTarget : [0, 0.85, 0]}
         colorHex={keyHex}
-        intensity={sweepActive ? 1.05 : 0.72}
-        beamRadius={4.0}
+        intensity={sweepActive ? 1.05 : 0.76}
+        beamRadius={3.9}
         beamLength={9.2}
         renderCone={renderSpotCones}
       />
 
-      {/* Secondary Rim / Fill Spotlight mounted on Rear Truss (bolted on r=7.8 truss) */}
+      {/* Secondary Rim / Fill Spotlight (rear-right truss) */}
       <SpotFixtureWithBeam
-        position={[5.2, 5.95, -5.8]}
+        position={[5.2, 5.92, -5.8]}
         targetPos={[0, 0.85, 0]}
         colorHex={fillHex}
-        intensity={0.42}
+        intensity={0.48}
         beamRadius={3.3}
         beamLength={9.4}
+        renderCone={renderSpotCones}
+      />
+
+      {/* Upstage Crown Backlight Spotlight casting crisp vertical silhouette cone on Core */}
+      <SpotFixtureWithBeam
+        position={[-0.4, 5.92, -7.78]}
+        targetPos={[0, 0.85, -0.3]}
+        colorHex={verdictAccentHex}
+        intensity={0.46}
+        beamRadius={3.1}
+        beamLength={9.0}
         renderCone={renderSpotCones}
       />
     </group>

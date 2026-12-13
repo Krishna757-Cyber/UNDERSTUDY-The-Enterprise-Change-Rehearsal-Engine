@@ -238,7 +238,7 @@ function StageSceneContent({
       for (const n of visibleLabels) {
         const el = map.get(n.id);
         if (!el) continue;
-        const yOff = n.kind === 'CORE' ? 1.12 : n.kind === 'AUDIENCE_SEAT' ? 0.45 : 0.62;
+        const yOff = n.kind === 'CORE' ? 1.48 : n.kind === 'AUDIENCE_SEAT' ? 0.56 : 0.68;
         projVec.set(n.position[0], n.position[1] + yOff, n.position[2]).project(camera);
         if (projVec.z > 1 || projVec.z < -1) {
           el.style.opacity = '0';
@@ -351,9 +351,9 @@ function StageSceneContent({
             key={edge.id}
             points={points}
             color={edgeColor}
-            lineWidth={edge.brokenAdjacent ? 1.85 : 1.05}
+            lineWidth={edge.brokenAdjacent ? 1.85 : 0.85}
             transparent
-            opacity={dimmed ? 0.08 : edge.brokenAdjacent ? 0.8 : 0.36}
+            opacity={dimmed ? 0.06 : edge.brokenAdjacent ? 0.82 : 0.25}
             dashed={edge.dashed}
             dashScale={4}
           />
@@ -378,7 +378,7 @@ function StageSceneContent({
       {typeof storyProgress !== 'number' && (
         <OrbitControls
           ref={controlsRef}
-          target={[0, 0.5, 1.2]}
+          target={[0, 0.85, 0.7]}
           enableDamping
           dampingFactor={0.08}
           minDistance={4}
@@ -471,7 +471,7 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
       <Canvas
         dpr={adaptiveTier === 'Cinematic' ? [1, 2] : adaptiveTier === 'Balanced' ? [1, 1.5] : 1}
         frameloop={paused ? 'never' : 'always'}
-        camera={{ position: [0, 10.4, 19.6], fov: 40, near: 0.1, far: 80 }}
+        camera={{ position: [0, 9.6, 19.2], fov: 40, near: 0.1, far: 80 }}
         gl={{
           alpha: false,
           antialias: adaptiveTier !== 'Performance',
@@ -504,38 +504,57 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
           pointerEvents: 'none',
         }}
       >
-        {visibleLabels.map((n) => (
-          <div
-            key={`lbl-${n.id}`}
-            ref={(el) => {
-              if (el) labelDomMapRef.current.set(n.id, el);
-              else labelDomMapRef.current.delete(n.id);
-            }}
-            style={{
-              position: 'absolute',
-              left: '50%',
-              top: '50%',
-              transform: 'translate(-50%, -50%)',
-              backgroundColor: 'rgba(8, 11, 18, 0.86)',
-              border: `1px solid ${
-                props.selectedNodeId === n.id || hoveredId === n.id
-                  ? '#36D9FF'
-                  : 'rgba(150,185,235,0.24)'
-              }`,
-              borderRadius: '6px',
-              padding: '2px 8px',
-              color: '#F3F7FC',
-              fontFamily: 'var(--font-mono)',
-              fontSize: '10px',
-              whiteSpace: 'nowrap',
-              opacity: 0,
-              transition: 'border-color 150ms ease',
-            }}
-          >
-            {n.pathStepNumber ? `#${n.pathStepNumber} ` : ''}
-            {compactNodeLabel(n.label)}
-          </div>
-        ))}
+        {visibleLabels.map((n) => {
+          const stateHex = stateColorHex(n.state);
+          const isFocused = props.selectedNodeId === n.id || hoveredId === n.id;
+          return (
+            <div
+              key={`lbl-${n.id}`}
+              ref={(el) => {
+                if (el) labelDomMapRef.current.set(n.id, el);
+                else labelDomMapRef.current.delete(n.id);
+              }}
+              style={{
+                position: 'absolute',
+                left: '50%',
+                top: '50%',
+                transform: 'translate(-50%, -50%)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                backgroundColor: 'rgba(8, 12, 20, 0.84)',
+                backdropFilter: 'blur(8px)',
+                borderWidth: '1px',
+                borderStyle: n.state === 'GHOST' ? 'dashed' : 'solid',
+                borderColor: isFocused ? '#36D9FF' : 'rgba(150,185,235,0.26)',
+                borderRadius: '7px',
+                padding: '3px 8px',
+                color: '#F3F7FC',
+                fontFamily: 'var(--font-mono)',
+                fontSize: '10px',
+                letterSpacing: '0.02em',
+                whiteSpace: 'nowrap',
+                opacity: 0,
+                transition: 'border-color 150ms ease',
+              }}
+            >
+              <span
+                style={{
+                  inlineSize: '6px',
+                  blockSize: '6px',
+                  borderRadius: '50%',
+                  backgroundColor: stateHex,
+                  boxShadow: `0 0 6px ${stateHex}`,
+                  flexShrink: 0,
+                }}
+              />
+              <span>
+                {n.pathStepNumber ? `#${n.pathStepNumber} ` : ''}
+                {compactNodeLabel(n.label)}
+              </span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
