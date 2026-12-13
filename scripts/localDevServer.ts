@@ -418,7 +418,8 @@ async function main(): Promise<void> {
   const harness = new LocalSandboxHarness();
   await harness.repo.saveCapabilities(await harness.adapters.probeAll());
 
-  const resolver = new Resolver();
+  const ResolverCtor = (Resolver as unknown as { default?: typeof Resolver }).default ?? Resolver;
+  const resolver = new ResolverCtor();
   registerAppResolvers(resolver, () => ({ repo: harness.repo, adapters: harness.adapters }));
   const defs = resolver.getDefinitions();
   type DefsArg = Parameters<typeof defs>[0];
@@ -451,16 +452,22 @@ async function main(): Promise<void> {
               functionKey?: string;
               payload?: Record<string, unknown>;
             };
-            const out = await defs({
-              call: {
-                functionKey: parsed.functionKey ?? '',
-                payload: parsed.payload ?? {},
+            const out = await defs(
+              {
+                call: {
+                  functionKey: parsed.functionKey ?? '',
+                  payload: parsed.payload ?? {},
+                },
+                context: {
+                  accountId: harness.currentAccountId,
+                  installContext: 'localhost-dev-sandbox',
+                } as DefsArg['context'],
               },
-              context: {
-                accountId: harness.currentAccountId,
+              {
                 installContext: 'localhost-dev-sandbox',
-              } as DefsArg['context'],
-            });
+                principal: { accountId: harness.currentAccountId },
+              },
+            );
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify(out));
           } catch (err) {
