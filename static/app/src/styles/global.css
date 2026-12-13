@@ -64,7 +64,7 @@ body,
     rgba(5, 7, 18, 0.08) 78%,
     transparent 100%
   );
-  border-inline-end: 1px solid rgba(145, 175, 245, 0.22);
+  border-inline-end: 1px solid rgba(139, 92, 246, 0.24);
   position: relative;
   z-index: 2;
   overflow: hidden;
@@ -74,29 +74,22 @@ body,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 36px;
-  block-size: 36px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.28), rgba(56, 189, 248, 0.2));
-  border: 1px solid rgba(192, 132, 252, 0.52);
-  box-shadow:
-    0 0 18px rgba(168, 85, 247, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  inline-size: 34px;
+  block-size: 34px;
+  background: transparent;
+  filter: drop-shadow(0 0 12px rgba(192, 132, 252, 0.72));
   flex-shrink: 0;
 }
 
 .nav-cliff-art {
   margin-block-start: auto;
   margin-inline: -12px;
-  padding-block-start: 8px;
-  block-size: 196px;
-  min-block-size: 92px;
+  block-size: 215px;
+  min-block-size: 132px;
   flex-shrink: 1;
   pointer-events: none;
   position: relative;
   z-index: 1;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 28%);
-  mask-image: linear-gradient(180deg, transparent 0%, #000 28%);
 }
 
 .cosmic-nav-rail > * {
@@ -681,9 +674,9 @@ body,
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
-  padding-inline: 11px;
-  padding-block: 6px;
-  border-radius: 11px;
+  padding-inline: 12px;
+  padding-block: 5px;
+  border-radius: 999px;
   border: 1px solid transparent;
   background-color: transparent;
   color: var(--text-300);
@@ -701,17 +694,17 @@ body,
 .nav-rail-btn.is-active {
   background: linear-gradient(
     90deg,
-    rgba(192, 132, 252, 0.56) 0%,
-    rgba(139, 92, 246, 0.46) 45%,
-    rgba(56, 189, 248, 0.34) 100%
+    rgba(168, 85, 247, 0.78) 0%,
+    rgba(124, 58, 237, 0.56) 52%,
+    rgba(56, 189, 248, 0.42) 100%
   );
-  border: 1.5px solid rgba(56, 217, 255, 0.82);
+  border: 1.5px solid rgba(125, 211, 252, 0.92);
   color: #ffffff;
   font-weight: 600;
   box-shadow:
-    0 0 24px rgba(168, 85, 247, 0.52),
-    0 0 12px rgba(54, 217, 255, 0.32),
-    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+    0 0 24px rgba(168, 85, 247, 0.62),
+    0 0 12px rgba(56, 217, 255, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
 }
 
 .nav-rail-btn:active {

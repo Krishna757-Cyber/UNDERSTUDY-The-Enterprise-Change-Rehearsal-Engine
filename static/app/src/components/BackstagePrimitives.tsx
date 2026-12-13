@@ -127,32 +127,38 @@ export function CosmicShellBackdrop() {
 export function UnderstudyBrandMark() {
   return (
     <div className="cosmic-brand-mark" aria-hidden="true">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+      <svg width="32" height="32" viewBox="0 0 28 28" fill="none">
         <defs>
           <linearGradient
             id="usPrismGrad"
             x1="2"
-            y1="2"
-            x2="22"
-            y2="22"
+            y1="3"
+            x2="26"
+            y2="24"
             gradientUnits="userSpaceOnUse"
           >
             <stop offset="0%" stopColor="#F0ABFC" />
-            <stop offset="50%" stopColor="#A855F7" />
+            <stop offset="48%" stopColor="#A855F7" />
             <stop offset="100%" stopColor="#38BDF8" />
           </linearGradient>
         </defs>
         <path
-          d="M12 2.5L21 19.5H3L12 2.5Z"
+          d="M14 2.5L25.5 23H2.5L14 2.5Z"
           stroke="url(#usPrismGrad)"
-          strokeWidth="2"
+          strokeWidth="2.1"
           strokeLinejoin="round"
-          fill="rgba(168, 85, 247, 0.22)"
+          fill="rgba(139, 92, 246, 0.14)"
         />
         <path
-          d="M12 8.2L16.4 16.5H7.6L12 8.2Z"
-          stroke="#F3F7FC"
+          d="M14 7.5L21 20H7L14 7.5Z"
+          stroke="#E9D5FF"
           strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M14 12.2L17 17.5H11L14 12.2Z"
+          stroke="#67E8F9"
+          strokeWidth="1.4"
           strokeLinejoin="round"
         />
       </svg>

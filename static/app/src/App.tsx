@@ -101,7 +101,7 @@ export const App: React.FC = () => {
         aria-label="Primary Understudy Navigation"
         className="cosmic-nav-rail"
         style={{
-          inlineSize: railCollapsed ? '68px' : '226px',
+          inlineSize: railCollapsed ? '68px' : '236px',
           blockSize: '100%',
           display: 'flex',
           flexDirection: 'column',
@@ -144,7 +144,14 @@ export const App: React.FC = () => {
             className="cosmic-pill-btn"
             aria-label={railCollapsed ? 'Expand navigation' : 'Collapse navigation'}
             onClick={() => setRailCollapsed(!railCollapsed)}
-            style={{ padding: '6px 8px' }}
+            style={{
+              borderRadius: '50%',
+              inlineSize: '30px',
+              blockSize: '30px',
+              padding: 0,
+              justifyContent: 'center',
+              borderColor: 'rgba(167, 139, 250, 0.42)',
+            }}
           >
             <Menu size={14} aria-hidden="true" />
           </button>
@@ -178,7 +185,7 @@ export const App: React.FC = () => {
                 inlineSize: '100%',
                 blockSize: '100%',
                 objectFit: 'cover',
-                objectPosition: 'center 22%',
+                objectPosition: 'center top',
               }}
             />
           </div>

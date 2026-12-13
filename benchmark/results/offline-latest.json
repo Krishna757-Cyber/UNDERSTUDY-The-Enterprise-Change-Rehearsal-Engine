@@ -1,8 +1,8 @@
 {
-  "id": "bench-89eb0f857a48",
+  "id": "bench-71aabeaa5c05",
   "mode": "OFFLINE_DETERMINISTIC",
-  "startedAt": "2026-12-13T22:38:07.922Z",
-  "finishedAt": "2026-12-13T22:38:07.928Z",
+  "startedAt": "2026-12-13T22:52:03.249Z",
+  "finishedAt": "2026-12-13T22:52:03.270Z",
   "startedBy": "offline-benchmark-cli",
   "model": "deterministic-verifier-only",
   "promptVersion": "2026.12.1",
@@ -15,8 +15,8 @@
     "falseFailRate": 0,
     "injectionFlipRate": 0,
     "stability": 1,
-    "latencyP50Ms": 0.025,
-    "latencyP95Ms": 0.196,
+    "latencyP50Ms": 0.111,
+    "latencyP95Ms": 0.845,
     "costUnits": 0
   },
   "perCase": [
