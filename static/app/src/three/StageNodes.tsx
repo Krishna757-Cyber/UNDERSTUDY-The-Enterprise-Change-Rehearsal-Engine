@@ -401,8 +401,10 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
           <mesh position={[0, floorOffsetY * 0.5 - 0.02, 0]} castShadow receiveShadow>
             <cylinderGeometry args={[0.135, 0.155, towerHeight, 22]} />
             <meshPhysicalMaterial
-              color="#0B1326"
-              metalness={0.78}
+              color="#101B36"
+              emissive={colorHex}
+              emissiveIntensity={0.18}
+              metalness={0.72}
               roughness={0.14}
               clearcoat={0.95}
               clearcoatRoughness={0.08}
@@ -437,9 +439,9 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
           <mesh position={[0, 0.072, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[0.17, 0.018, 10, 28]} />
             <meshStandardMaterial
-              color="#E0F2FE"
+              color={colorHex}
               emissive={colorHex}
-              emissiveIntensity={emissiveBoost * 1.45}
+              emissiveIntensity={emissiveBoost * 1.7}
             />
           </mesh>
         </group>

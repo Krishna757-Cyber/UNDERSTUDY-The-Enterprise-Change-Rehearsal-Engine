@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import {
   Activity,
+  Bell,
   Bot,
   CheckCircle2,
   Compass,
@@ -281,6 +282,32 @@ export const App: React.FC = () => {
               onClick={() => setJudgePathOpen(!judgePathOpen)}
             >
               <Compass size={14} aria-hidden="true" /> {STRINGS.nav.judgePath}
+            </button>
+
+            <button
+              type="button"
+              className="cosmic-icon-btn"
+              onClick={() => setRoute('settings')}
+              aria-label={`Notifications (${bootstrap?.notifications.length ?? 0})`}
+              title={`${bootstrap?.notifications.length ?? 0} notifications`}
+              style={{ position: 'relative' }}
+            >
+              <Bell size={14} aria-hidden="true" />
+              {(bootstrap?.notifications.length ?? 0) > 0 && (
+                <span
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    insetBlockStart: '4px',
+                    insetInlineEnd: '4px',
+                    inlineSize: '6px',
+                    blockSize: '6px',
+                    borderRadius: '50%',
+                    backgroundColor: '#36D9FF',
+                    boxShadow: '0 0 6px #36D9FF',
+                  }}
+                />
+              )}
             </button>
           </div>
         </header>

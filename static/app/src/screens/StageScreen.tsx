@@ -11,6 +11,8 @@ import {
   FileText,
   Home,
   Layers,
+  Play,
+  Rocket,
   LayoutGrid,
   RotateCw,
   Route as RouteIcon,
@@ -155,8 +157,14 @@ export const StageScreen: React.FC = () => {
           <path
             d="M520 104 C640 52, 745 112, 900 58"
             fill="none"
-            stroke="rgba(192,132,252,0.72)"
-            strokeWidth="1.4"
+            stroke="rgba(232,121,249,0.78)"
+            strokeWidth="1.6"
+          />
+          <path
+            d="M490 96 C610 118, 725 42, 900 74"
+            fill="none"
+            stroke="rgba(56,189,248,0.52)"
+            strokeWidth="1.2"
           />
         </svg>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
@@ -247,7 +255,7 @@ export const StageScreen: React.FC = () => {
               ).then(() => setTransitionCue('NONE'));
             }}
           >
-            Run Rehearsals
+            <Play size={13} aria-hidden="true" /> Run Rehearsals
           </button>
         </div>
       </div>
@@ -424,6 +432,21 @@ export const StageScreen: React.FC = () => {
               strokeWidth="1.5"
             />
           </svg>
+          <div
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              insetBlockStart: '18px',
+              insetInlineEnd: '18px',
+              pointerEvents: 'none',
+              zIndex: 1,
+              color: '#C084FC',
+              opacity: 0.72,
+              filter: 'drop-shadow(0 0 12px rgba(192, 132, 252, 0.75))',
+            }}
+          >
+            <Rocket size={28} strokeWidth={1.6} />
+          </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div className="cue-label">Inspector</div>
             <span className="cosmic-slash-ticks" aria-hidden="true">
