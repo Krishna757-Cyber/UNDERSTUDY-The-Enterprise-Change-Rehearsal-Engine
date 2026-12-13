@@ -12,6 +12,8 @@ import {
   lodSegments,
 } from './StageGeometry';
 import {
+  COSMIC_CLIFF_FRAGMENT,
+  COSMIC_CLIFF_VERTEX,
   HOLO_PANEL_FRAGMENT,
   HOLO_PANEL_VERTEX,
   NEBULA_SKY_FRAGMENT,
@@ -191,6 +193,50 @@ const BackstageNebulaDome: React.FC = () => {
   );
 };
 
+const MountainHorizonRing: React.FC = () => {
+  const geo = useMemo(() => {
+    const segsX = 96;
+    const g = new THREE.PlaneGeometry(1, 1, segsX, 4);
+    const pos = g.getAttribute('position') as THREE.BufferAttribute;
+    const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+    const radius = 21.8;
+    const span = Math.PI * 1.18;
+    for (let i = 0; i < pos.count; i += 1) {
+      const u = uv.getX(i);
+      const v = uv.getY(i);
+      const ang = (u - 0.5) * span;
+      // Wing peaks higher, rear center valley low so Saturn & overhead truss stay unobscured
+      const wingEnv = 0.42 + 0.88 * Math.pow(Math.abs(u - 0.5) * 2.0, 1.45);
+      const ridgeH =
+        wingEnv *
+        (0.82 +
+          0.52 * Math.abs(Math.sin(u * 23.0 + 0.4)) +
+          0.28 * Math.sin(u * 53.0 - 1.1) +
+          0.16 * Math.cos(u * 97.0));
+      const py = -0.35 + v * ridgeH;
+      const px = Math.sin(ang) * radius;
+      const pz = 2.6 - Math.cos(ang) * radius;
+      pos.setXYZ(i, px, py, pz);
+    }
+    pos.needsUpdate = true;
+    g.computeVertexNormals();
+    return g;
+  }, []);
+  const uni = useMemo(() => ({ uSide: { value: -0.25 } }), []);
+  useEffect(() => () => geo.dispose(), [geo]);
+
+  return (
+    <mesh geometry={geo}>
+      <shaderMaterial
+        vertexShader={COSMIC_CLIFF_VERTEX}
+        fragmentShader={COSMIC_CLIFF_FRAGMENT}
+        uniforms={uni}
+        side={THREE.DoubleSide}
+      />
+    </mesh>
+  );
+};
+
 const CosmicCycloramaBackdrop: React.FC = () => {
   const tex = useMemo(() => {
     const loader = new THREE.TextureLoader();
@@ -256,8 +302,8 @@ const AmbientHoloPanels: React.FC = () => {
 
   return (
     <group>
-      <mesh position={[-9.5, 3.05, -4.4]} rotation={[0.04, 0.54, 0]}>
-        <planeGeometry args={[2.55, 1.52]} />
+      <mesh position={[-8.8, 3.0, -3.7]} rotation={[0.04, 0.5, 0]}>
+        <planeGeometry args={[2.75, 1.65]} />
         <shaderMaterial
           ref={leftMatRef}
           vertexShader={HOLO_PANEL_VERTEX}
@@ -269,8 +315,8 @@ const AmbientHoloPanels: React.FC = () => {
           blending={THREE.AdditiveBlending}
         />
       </mesh>
-      <mesh position={[9.5, 3.05, -4.4]} rotation={[0.04, -0.54, 0]}>
-        <planeGeometry args={[2.55, 1.52]} />
+      <mesh position={[8.8, 3.0, -3.7]} rotation={[0.04, -0.5, 0]}>
+        <planeGeometry args={[2.75, 1.65]} />
         <shaderMaterial
           ref={rightMatRef}
           vertexShader={HOLO_PANEL_VERTEX}
@@ -693,6 +739,7 @@ export const StageArchitecture: React.FC<{
       <BackstageStudioEnv />
       <BackstageNebulaDome />
       <CosmicCycloramaBackdrop />
+      <MountainHorizonRing />
       {renderSpotCones && <AmbientHoloPanels />}
       <DottedRigDrops />
 
@@ -803,7 +850,7 @@ export const StageArchitecture: React.FC<{
         {prosceniumPillars.map((p) => (
           <group key={p.key} position={p.pos} rotation={[0, p.yaw, 0]}>
             <mesh castShadow>
-              <boxGeometry args={[0.38, 4.8, 0.18]} />
+              <cylinderGeometry args={[0.14, 0.17, 4.6, 16]} />
               <meshStandardMaterial
                 color="#0D1524"
                 metalness={0.84}
@@ -817,7 +864,7 @@ export const StageArchitecture: React.FC<{
               <meshStandardMaterial
                 color={verdictAccentHex}
                 emissive={verdictAccentHex}
-                emissiveIntensity={0.34}
+                emissiveIntensity={0.82}
                 roughness={0.25}
               />
             </mesh>
@@ -841,7 +888,7 @@ export const StageArchitecture: React.FC<{
           <meshStandardMaterial
             color="#659BFF"
             emissive="#8B5CF6"
-            emissiveIntensity={0.72}
+            emissiveIntensity={1.18}
             metalness={0.86}
             roughness={0.18}
           />
@@ -870,14 +917,14 @@ export const StageArchitecture: React.FC<{
         ))}
       </group>
 
-      {/* Motorized Overhead Key Spotlight + Volumetric Shaft (left truss) */}
+      {/* Motorized Upstage Crown Key Spotlight (vivid amber/verdict beam onto Core) */}
       <SpotFixtureWithBeam
-        position={[-4.8, 5.92, 6.15]}
-        targetPos={[0, 0.85, 0]}
+        position={[0, 5.94, -7.65]}
+        targetPos={[0, 0.75, 0]}
         colorHex={keyHex}
-        intensity={sweepActive ? 1.08 : 0.78}
-        beamRadius={3.9}
-        beamLength={9.2}
+        intensity={sweepActive ? 1.45 : 1.18}
+        beamRadius={3.4}
+        beamLength={8.9}
         renderCone={renderSpotCones}
         shroudGeo={shroudGeo}
         coneSegs={coneSegs}
@@ -886,27 +933,27 @@ export const StageArchitecture: React.FC<{
         driftPhase={0}
       />
 
-      {/* Secondary Rim / Fill Spotlight (rear-right truss) */}
+      {/* Upstage Left Electric Cyan Spotlight Shaft */}
       <SpotFixtureWithBeam
-        position={[5.2, 5.92, -5.8]}
-        targetPos={[0, 0.85, 0]}
-        colorHex={fillHex}
-        intensity={0.5}
-        beamRadius={3.3}
-        beamLength={9.4}
+        position={[-3.25, 5.94, -7.0]}
+        targetPos={[-0.4, 0.8, 0.4]}
+        colorHex="#36D9FF"
+        intensity={0.86}
+        beamRadius={3.0}
+        beamLength={9.0}
         renderCone={renderSpotCones}
         shroudGeo={shroudGeo}
         coneSegs={coneSegs}
         driftPhase={2.1}
       />
 
-      {/* Upstage Crown Backlight Spotlight casting vertical cone on Core */}
+      {/* Upstage Right Electric Cyan / Fill Spotlight Shaft */}
       <SpotFixtureWithBeam
-        position={[-0.4, 5.92, -7.78]}
-        targetPos={[0, 0.85, -0.3]}
-        colorHex={verdictAccentHex}
-        intensity={0.48}
-        beamRadius={3.1}
+        position={[3.25, 5.94, -7.0]}
+        targetPos={[0.4, 0.8, 0.4]}
+        colorHex={fillHex}
+        intensity={0.84}
+        beamRadius={3.0}
         beamLength={9.0}
         renderCone={renderSpotCones}
         shroudGeo={shroudGeo}

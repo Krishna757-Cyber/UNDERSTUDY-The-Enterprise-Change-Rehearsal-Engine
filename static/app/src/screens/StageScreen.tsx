@@ -3,7 +3,9 @@ import {
   AlertTriangle,
   Briefcase,
   Circle,
+  CheckCircle2,
   CircleDot,
+  RefreshCw,
   Diamond,
   Eye,
   FileText,
@@ -121,21 +123,51 @@ export const StageScreen: React.FC = () => {
   return (
     <div ref={stageRootRef} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div
-        className="surface-card"
+        className="surface-card cosmic-card-wave"
         style={{
           display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '12px',
+          flexDirection: 'column',
+          gap: '10px',
+          borderColor: 'rgba(139, 92, 246, 0.44)',
         }}
       >
+        <svg
+          aria-hidden="true"
+          className="cosmic-wave-decor"
+          viewBox="0 0 900 120"
+          preserveAspectRatio="none"
+        >
+          <defs>
+            <linearGradient id="stageWaveA" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="rgba(54,217,255,0)" />
+              <stop offset="56%" stopColor="rgba(168,85,247,0.52)" />
+              <stop offset="82%" stopColor="rgba(56,189,248,0.62)" />
+              <stop offset="100%" stopColor="rgba(192,132,252,0.18)" />
+            </linearGradient>
+          </defs>
+          <path d="M420 98 C560 40, 680 118, 900 44 L900 120 L420 120 Z" fill="url(#stageWaveA)" />
+          <path
+            d="M460 88 C600 32, 710 105, 900 38"
+            fill="none"
+            stroke="rgba(56,189,248,0.78)"
+            strokeWidth="1.8"
+          />
+          <path
+            d="M520 104 C640 52, 745 112, 900 58"
+            fill="none"
+            stroke="rgba(192,132,252,0.72)"
+            strokeWidth="1.4"
+          />
+        </svg>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           <span className="cue-label">Stage Plot</span>
+          <span className="cosmic-slash-ticks" aria-hidden="true">
+            ///
+          </span>
           <VerdictChip overall={effectiveOverall} hypothetical={Boolean(hypotheticalVerdict)} />
           <button
             type="button"
-            className={`btn ${plotMode === '3d' ? 'btn-primary' : ''}`}
+            className={`btn btn-teal-pill ${plotMode === '3d' ? 'btn-primary' : ''}`}
             onClick={() => setPlotMode(plotMode === '3d' ? '2d' : '3d')}
             aria-pressed={plotMode === '2d'}
           >
@@ -144,7 +176,7 @@ export const StageScreen: React.FC = () => {
           </button>
           <button
             type="button"
-            className={`btn ${highlightPathToGo ? 'btn-primary' : ''}`}
+            className={`btn btn-violet-pill ${highlightPathToGo ? 'btn-primary' : ''}`}
             onClick={() => setHighlightPathToGo(!highlightPathToGo)}
             aria-pressed={highlightPathToGo}
           >
@@ -153,7 +185,7 @@ export const StageScreen: React.FC = () => {
           </button>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           <label className="sr-only" htmlFor="stage-search">
             Search stage nodes
           </label>
@@ -206,7 +238,8 @@ export const StageScreen: React.FC = () => {
 
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn-aurora-pill"
+            style={{ paddingBlock: '6.5px', paddingInline: '18px', fontSize: '12.5px' }}
             onClick={() => {
               setTransitionCue('SWEEP');
               void runAction('Running rehearsals...', () =>
@@ -360,11 +393,43 @@ export const StageScreen: React.FC = () => {
         </div>
 
         <aside
-          className="surface-card"
-          style={{ gridColumn: 'span 4', display: 'flex', flexDirection: 'column', gap: '12px' }}
+          className="surface-card cosmic-card-wave"
+          style={{
+            gridColumn: 'span 4',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px',
+            borderColor: 'rgba(139, 92, 246, 0.44)',
+          }}
           aria-label="Stage Inspector"
         >
-          <div className="cue-label">Inspector</div>
+          <svg
+            aria-hidden="true"
+            className="cosmic-wave-decor"
+            viewBox="0 0 360 420"
+            preserveAspectRatio="none"
+          >
+            <defs>
+              <radialGradient id="inspGlow" cx="85%" cy="18%" r="48%">
+                <stop offset="0%" stopColor="rgba(168,85,247,0.34)" />
+                <stop offset="55%" stopColor="rgba(54,217,255,0.14)" />
+                <stop offset="100%" stopColor="rgba(8,11,24,0)" />
+              </radialGradient>
+            </defs>
+            <rect width="360" height="420" fill="url(#inspGlow)" />
+            <path
+              d="M170 420 C235 375, 295 398, 360 335"
+              fill="none"
+              stroke="rgba(167,139,250,0.42)"
+              strokeWidth="1.5"
+            />
+          </svg>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div className="cue-label">Inspector</div>
+            <span className="cosmic-slash-ticks" aria-hidden="true">
+              ///
+            </span>
+          </div>
           {selectedNode ? (
             <>
               <div
@@ -425,22 +490,57 @@ export const StageScreen: React.FC = () => {
                 provenance, and missing context.
               </p>
               <div
-                style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '8px' }}
+                style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}
               >
-                <div className="tabular-data stage-stagger">
-                  Truth: {countClaims} of {workspace.verdict.counts.claimsTotal} claims holding
+                <div
+                  className="tabular-data stage-stagger"
+                  style={{ display: 'flex', alignItems: 'center', gap: '9px' }}
+                >
+                  <CheckCircle2
+                    size={15}
+                    aria-hidden="true"
+                    style={{ color: '#48D9A0', flexShrink: 0 }}
+                  />
+                  <span>
+                    Truth: {countClaims} of {workspace.verdict.counts.claimsTotal} claims holding
+                  </span>
                 </div>
-                <div className="tabular-data stage-stagger">
-                  Reach: {countReach} of {workspace.verdict.counts.criticalRehearsalsTotal} critical
-                  rehearsals passed
+                <div
+                  className="tabular-data stage-stagger"
+                  style={{ display: 'flex', alignItems: 'center', gap: '9px' }}
+                >
+                  <AlertTriangle
+                    size={15}
+                    aria-hidden="true"
+                    style={{ color: '#FFB547', flexShrink: 0 }}
+                  />
+                  <span>
+                    Reach: {countReach} of {workspace.verdict.counts.criticalRehearsalsTotal}{' '}
+                    critical rehearsals passed
+                  </span>
                 </div>
-                <div className="tabular-data stage-stagger">
-                  Continuity: {countCont} of {workspace.verdict.counts.singlePointsTotal} footprint
-                  covered
+                <div
+                  className="tabular-data stage-stagger"
+                  style={{ display: 'flex', alignItems: 'center', gap: '9px' }}
+                >
+                  <RefreshCw
+                    size={15}
+                    aria-hidden="true"
+                    style={{ color: '#FFB547', flexShrink: 0 }}
+                  />
+                  <span>
+                    Continuity: {countCont} of {workspace.verdict.counts.singlePointsTotal}{' '}
+                    footprint covered
+                  </span>
                 </div>
               </div>
-              <button type="button" className="btn btn-primary" onClick={() => setRoute('verdict')}>
-                <Eye size={14} aria-hidden="true" /> Open Verdict & Path to Go
+              <button
+                type="button"
+                className="btn-aurora-pill"
+                style={{ marginTop: 'auto', inlineSize: '100%' }}
+                onClick={() => setRoute('verdict')}
+              >
+                <Eye size={14} aria-hidden="true" /> Open Verdict & Path to Go »
               </button>
             </>
           )}

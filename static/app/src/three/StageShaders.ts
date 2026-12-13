@@ -56,8 +56,8 @@ export const STAGE_FLOOR_FRAGMENT = `
     obsidianBase *= (1.0 - finePlank);
 
     // Target-matched dual palette: Golden Amber (#FFB547 linear) + Electric Cyan (#36D9FF linear)
-    vec3 goldCol = mix(vec3(0.95, 0.45, 0.06), uAccentColor, 0.25);
-    vec3 cyanCol = vec3(0.06, 0.58, 0.98);
+    vec3 goldCol = mix(vec3(1.0, 0.48, 0.06), uAccentColor, 0.22);
+    vec3 cyanCol = vec3(0.08, 0.72, 1.0);
 
     // Modulated orbital arc highlights rotating serenely along the floor rings
     float arcModA = 0.42 + 0.58 * pow(clamp(0.5 + 0.5 * cos(angle * 2.0 - uTime * 0.18), 0.0001, 1.0), 1.8);
@@ -102,25 +102,27 @@ export const STAGE_FLOOR_FRAGMENT = `
 
     // Golden-amber outer House & inner Dais arcs (bright enough to trigger delicate selective bloom)
     color += goldCol * (
-      rHouseLine * 0.85 * arcModA +
-      rHouseCorona * 0.14 * arcModA +
-      rWorkLine * 0.34 * arcModB +
-      rWorkCorona * 0.065 * arcModB +
-      rDaisLine * 0.58
+      rHouseLine * 1.12 * arcModA +
+      rHouseCorona * 0.22 * arcModA +
+      rWorkLine * 0.68 * arcModB +
+      rWorkCorona * 0.14 * arcModB +
+      rDaisLine * 0.95 +
+      rClaimLine * 0.38 +
+      sectorSpoke * 0.14
     );
 
     // Electric cyan inner Dais blueprint rings, Work ring fill, and azimuth spokes
     color += cyanCol * (
-      rDaisLine * 0.58 +
-      rDaisCorona * 0.095 +
-      rCompLine * 0.46 +
-      rClaimLine * 0.42 +
-      rWorkLine * 0.28 * (1.0 - arcModB * 0.5) +
-      rPageLine * 0.32 +
-      sectorSpoke * 0.18 +
-      innerTick * 0.28 +
-      outerTick * 0.34 +
-      sweepBeam * 0.06
+      rDaisLine * 0.78 +
+      rDaisCorona * 0.16 +
+      rCompLine * 0.72 +
+      rClaimLine * 0.66 +
+      rWorkLine * 0.42 * (1.0 - arcModB * 0.45) +
+      rPageLine * 0.52 +
+      sectorSpoke * 0.26 +
+      innerTick * 0.36 +
+      outerTick * 0.44 +
+      sweepBeam * 0.09
     );
 
     color += uAccentColor * (pulseWave * 0.48 + rDaisCorona * 0.04);
@@ -290,7 +292,7 @@ export const COSMIC_CLIFF_FRAGMENT = `
     float peakCrest = smoothstep(0.55, 0.94, N.y) * smoothstep(1.4, 3.2, vWorldPos.y);
     float footMist = exp(-clamp(vWorldPos.y * 0.9, 0.0, 8.0)) * 0.04;
 
-    vec3 col = obsidian + sideRim * (fresnel * 0.30 + peakCrest * 0.08) + vec3(0.12, 0.06, 0.25) * footMist;
+    vec3 col = obsidian + sideRim * (fresnel * 0.52 + peakCrest * 0.28) + vec3(0.14, 0.08, 0.34) * footMist;
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -317,7 +319,7 @@ export const TRUSS_RING_FRAGMENT = `
     vec3 base = mix(cyanCol, violetCol, wave);
     float rim = 0.48 + 0.52 * abs(vNormalDir.z);
     float pulse = 0.92 + 0.12 * sin(ang * 6.0 - uTime * 1.4);
-    gl_FragColor = vec4(base * (0.94 * rim * pulse), 1.0);
+    gl_FragColor = vec4(base * (1.34 * rim * pulse), 1.0);
   }
 `;
 
@@ -339,19 +341,31 @@ export const HOLO_PANEL_FRAGMENT = `
     float edgeY = smoothstep(0.0, 0.05, uv.y) * (1.0 - smoothstep(0.95, 1.0, uv.y));
     float frame = (1.0 - edgeX * edgeY);
 
-    // Fine crisp 20-column translucent glass telemetry bars
-    float cols = 20.0;
+    // Left pane: crisp 18-column bar histogram; Right pane: stacked telemetry code lines
+    float isCode = step(0.5, uTint);
+    float cols = 18.0;
     float cid = floor(uv.x * cols);
     float colFrac = fract(uv.x * cols);
-    float barH = 0.14 + 0.44 * fract(sin(cid * 12.9898 + uTint * 7.1) * 43758.5453) * (0.8 + 0.2 * sin(uTime * 1.1 + cid));
-    float inBar = smoothstep(0.18, 0.26, colFrac) * (1.0 - smoothstep(0.74, 0.82, colFrac)) * step(0.14, uv.y) * step(uv.y, 0.14 + barH);
-    float headerBar = step(0.84, uv.y) * step(uv.y, 0.89) * step(0.07, uv.x) * step(uv.x, 0.54);
-    float scan = 0.92 + 0.08 * sin(uv.y * 90.0 - uTime * 1.6);
+    float barH = 0.14 + 0.52 * fract(sin(cid * 12.9898 + 2.3) * 43758.5453) * (0.82 + 0.18 * sin(uTime * 1.2 + cid));
+    float inBar = smoothstep(0.16, 0.24, colFrac) * (1.0 - smoothstep(0.76, 0.84, colFrac))
+      * step(0.12, uv.y) * step(uv.y, 0.12 + barH) * step(0.06, uv.x) * step(uv.x, 0.94);
 
-    vec3 tintCol = mix(vec3(0.16, 0.72, 1.0), vec3(0.45, 0.52, 1.0), uTint);
-    vec3 bg = vec3(0.012, 0.025, 0.075);
-    vec3 col = bg + tintCol * (frame * 0.62 + inBar * 0.40 + headerBar * 0.35) * scan;
-    float alpha = clamp(0.12 + frame * 0.36 + inBar * 0.26 + headerBar * 0.24, 0.0, 0.44);
+    float rows = 10.0;
+    float rid = floor(uv.y * rows);
+    float rowFrac = fract(uv.y * rows);
+    float lineLen = 0.32 + 0.54 * fract(sin(rid * 31.7 + 1.9) * 29483.13);
+    float indent = 0.08 + 0.10 * mod(rid, 3.0);
+    float inCode = smoothstep(0.28, 0.36, rowFrac) * (1.0 - smoothstep(0.64, 0.72, rowFrac))
+      * step(indent, uv.x) * step(uv.x, min(0.92, indent + lineLen)) * step(0.12, uv.y) * step(uv.y, 0.80);
+
+    float gfx = mix(inBar, inCode, isCode);
+    float headerBar = step(0.84, uv.y) * step(uv.y, 0.90) * step(0.07, uv.x) * step(uv.x, 0.52);
+    float scan = 0.94 + 0.06 * sin(uv.y * 85.0 - uTime * 1.6);
+
+    vec3 tintCol = mix(vec3(0.20, 0.78, 1.0), vec3(0.56, 0.44, 1.0), uTint);
+    vec3 bg = vec3(0.015, 0.032, 0.095);
+    vec3 col = bg + tintCol * (frame * 0.98 + gfx * 0.78 + headerBar * 0.55) * scan;
+    float alpha = clamp(0.18 + frame * 0.52 + gfx * 0.42 + headerBar * 0.34, 0.0, 0.68);
     gl_FragColor = vec4(col, alpha);
   }
 `;

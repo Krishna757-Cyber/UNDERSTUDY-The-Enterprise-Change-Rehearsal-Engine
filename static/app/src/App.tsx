@@ -198,7 +198,7 @@ export const App: React.FC = () => {
             )}
 
             {workspace?.scenario.targetDate && (
-              <span className="cue-label">
+              <span className="cue-label" style={{ color: '#C4B5FD', letterSpacing: '0.18em' }}>
                 Runway {formatCountdownDays(workspace.scenario.targetDate)}
               </span>
             )}

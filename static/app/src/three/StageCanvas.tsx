@@ -67,7 +67,7 @@ export interface StageCanvasProps {
 
 function compactNodeLabel(raw: string): string {
   const clean = raw.replace(/^\[Understudy Demo\]\s*/i, '').trim();
-  return clean.length > 18 ? `${clean.slice(0, 17)}…` : clean;
+  return clean.length > 21 ? `${clean.slice(0, 20)}…` : clean;
 }
 
 function renderNodeGlyph(node: StageNode, accent: string): React.ReactNode {
@@ -94,7 +94,13 @@ function renderNodeGlyph(node: StageNode, accent: string): React.ReactNode {
 
 function resolvePillAccent(node: StageNode, isFocused: boolean): string {
   if (isFocused) return '#36D9FF';
-  if (node.state === 'HOLD') return '#FF5364';
+  if (node.pathStepNumber === 1 && node.kind === 'CLAIM') return '#A78BFA';
+  if (node.state === 'HOLD') {
+    if (node.kind === 'CORE') return '#EC4899';
+    if (node.kind === 'CLAIM') return '#F43F5E';
+    return '#FF5364';
+  }
+  if (node.state === 'PASS' && node.kind === 'AUDIENCE_SEAT') return '#34D399';
   if (node.state === 'PASS') return '#48D9A0';
   if (node.state === 'GHOST') return '#9FB4D9';
   if (node.state === 'REVIEW') {
@@ -473,7 +479,7 @@ function StageSceneContent({
             color={edgeColor}
             lineWidth={edge.brokenAdjacent ? 1.85 : 0.85}
             transparent
-            opacity={dimmed ? 0.06 : edge.brokenAdjacent ? 0.82 : 0.25}
+            opacity={dimmed ? 0.08 : edge.brokenAdjacent ? 0.88 : 0.36}
             dashed={edge.dashed}
             dashScale={4}
           />
@@ -517,7 +523,7 @@ function StageSceneContent({
           <Bloom
             blendFunction={BlendFunction.SCREEN}
             luminanceThreshold={Math.min(0.64, bloomState.threshold)}
-            intensity={bloomState.intensity * 1.2}
+            intensity={bloomState.intensity * 1.38}
             mipmapBlur
           />
           <HueSaturation saturation={bloomState.saturation} />
@@ -663,7 +669,7 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '7px',
-                  background: `linear-gradient(135deg, ${accentHex}2a, rgba(7, 11, 24, 0.90))`,
+                  background: `linear-gradient(135deg, ${accentHex}38, rgba(9, 13, 30, 0.92))`,
                   backdropFilter: 'blur(12px)',
                   borderWidth: '1.5px',
                   borderStyle: n.state === 'GHOST' ? 'dashed' : 'solid',
@@ -675,7 +681,7 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
                   fontSize: '10.5px',
                   letterSpacing: '0.02em',
                   whiteSpace: 'nowrap',
-                  boxShadow: `0 0 18px ${accentHex}55, inset 0 1px 0 rgba(255,255,255,0.22)`,
+                  boxShadow: `0 0 24px ${accentHex}6e, inset 0 1px 0 rgba(255,255,255,0.28)`,
                   transition: 'border-color 150ms ease, box-shadow 150ms ease',
                 }}
               >

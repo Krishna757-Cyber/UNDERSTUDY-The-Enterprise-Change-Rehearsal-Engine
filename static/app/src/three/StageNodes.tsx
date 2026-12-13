@@ -260,7 +260,7 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
                 ref={beaconMatRef}
                 color={colorHex}
                 emissive={colorHex}
-                emissiveIntensity={emissiveBoost * 1.32}
+                emissiveIntensity={emissiveBoost * 1.65}
                 roughness={0.12}
                 metalness={0.35}
                 clearcoat={0.95}
@@ -381,57 +381,65 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
         </group>
       )}
 
-      {/* WORK_ITEM: Chamfered dark telemetry tower with sequenced pulsing seam + deck floor glow */}
+      {/* WORK_ITEM: Sleek cylindrical smoked-glass telemetry column + glowing neon cap & base halos */}
       {node.kind === 'WORK_ITEM' && (
         <group rotation={[0, facingYaw, 0]}>
           <FloorGlowPad
-            y={floorOffsetY + 0.012}
-            radius={0.62}
+            y={floorOffsetY + 0.014}
+            radius={0.82}
             colorHex={colorHex}
-            intensity={dimmed ? 0.15 : 0.85}
+            intensity={dimmed ? 0.22 : 1.52}
           />
-          <mesh position={[0, floorOffsetY + 0.025, 0]}>
-            <boxGeometry args={[0.27, 0.035, 0.27]} />
+          <mesh position={[0, floorOffsetY + 0.03, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.19, 0.022, 10, 28]} />
             <meshStandardMaterial
               color={colorHex}
               emissive={colorHex}
-              emissiveIntensity={emissiveBoost * 0.72}
+              emissiveIntensity={emissiveBoost * 1.1}
             />
           </mesh>
-          <mesh position={[0, floorOffsetY * 0.5 - 0.03, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.22, towerHeight, 0.22]} />
+          <mesh position={[0, floorOffsetY * 0.5 - 0.02, 0]} castShadow receiveShadow>
+            <cylinderGeometry args={[0.135, 0.155, towerHeight, 22]} />
             <meshPhysicalMaterial
-              color="#121D32"
-              metalness={0.84}
-              roughness={0.24}
-              clearcoat={0.45}
-              clearcoatRoughness={0.22}
+              color="#0B1326"
+              metalness={0.78}
+              roughness={0.14}
+              clearcoat={0.95}
+              clearcoatRoughness={0.08}
               transparent={dimmed}
               opacity={baseOpacity}
             />
           </mesh>
-          <mesh position={[0, floorOffsetY * 0.5 - 0.02, 0.114]}>
-            <boxGeometry args={[0.045, towerHeight * 0.72, 0.015]} />
+          <mesh position={[0, floorOffsetY * 0.5 - 0.02, 0.14]}>
+            <boxGeometry args={[0.024, towerHeight * 0.78, 0.016]} />
             <meshStandardMaterial
               ref={beaconMatRef}
               color={colorHex}
               emissive={colorHex}
-              emissiveIntensity={emissiveBoost * 0.85}
-              roughness={0.2}
+              emissiveIntensity={emissiveBoost * 1.25}
+              roughness={0.18}
               transparent={dimmed}
               opacity={baseOpacity}
             />
           </mesh>
-          <mesh position={[0, 0.03, 0]} castShadow>
-            <boxGeometry args={[0.28, 0.07, 0.28]} />
+          <mesh position={[0, 0.04, 0]} castShadow>
+            <cylinderGeometry args={[0.165, 0.165, 0.055, 22]} />
             <meshStandardMaterial
               color={colorHex}
               emissive={colorHex}
-              emissiveIntensity={emissiveBoost * 0.92}
-              roughness={0.2}
-              metalness={0.55}
+              emissiveIntensity={emissiveBoost * 1.38}
+              roughness={0.16}
+              metalness={0.45}
               transparent={dimmed}
               opacity={baseOpacity}
+            />
+          </mesh>
+          <mesh position={[0, 0.072, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.17, 0.018, 10, 28]} />
+            <meshStandardMaterial
+              color="#E0F2FE"
+              emissive={colorHex}
+              emissiveIntensity={emissiveBoost * 1.45}
             />
           </mesh>
         </group>
@@ -553,9 +561,9 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
         <group position={[0, -0.22, 0]} rotation={[0, facingYaw, 0]}>
           <FloorGlowPad
             y={-0.115}
-            radius={1.25}
+            radius={1.52}
             colorHex={colorHex}
-            intensity={dimmed ? 0.18 : 1.05}
+            intensity={dimmed ? 0.25 : 1.88}
           />
           <mesh position={[0, 0, 0]} castShadow receiveShadow>
             <cylinderGeometry args={[0.48, 0.56, 0.13, 30]} />
@@ -572,7 +580,7 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
             <meshPhysicalMaterial
               color={colorHex}
               emissive={colorHex}
-              emissiveIntensity={emissiveBoost * 0.6}
+              emissiveIntensity={emissiveBoost * 1.35}
               roughness={node.state === 'PASS' ? 0.18 : 0.38}
               metalness={0.5}
               clearcoat={0.7}

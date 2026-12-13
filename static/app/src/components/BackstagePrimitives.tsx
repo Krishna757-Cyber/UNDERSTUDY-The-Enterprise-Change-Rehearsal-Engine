@@ -356,7 +356,13 @@ export function CosmicTelemetryDock({
         </div>
       </div>
 
-      <button type="button" className="btn-aurora-primary" onClick={onCta} disabled={ctaDisabled}>
+      <button
+        type="button"
+        className="btn-aurora-pill"
+        style={{ borderRadius: '14px', paddingInline: '22px' }}
+        onClick={onCta}
+        disabled={ctaDisabled}
+      >
         <Rocket size={15} aria-hidden="true" />
         <span>{ctaLabel}</span>
       </button>
