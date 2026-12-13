@@ -59,11 +59,11 @@ body,
 .cosmic-nav-rail {
   background: linear-gradient(
     180deg,
-    rgba(8, 10, 24, 0.62) 0%,
-    rgba(6, 8, 20, 0.72) 66%,
-    rgba(5, 7, 18, 0.35) 100%
+    rgba(8, 10, 24, 0.42) 0%,
+    rgba(6, 8, 20, 0.65) 54%,
+    rgba(5, 7, 18, 0.08) 78%,
+    transparent 100%
   );
-  backdrop-filter: blur(10px);
   border-inline-end: 1px solid rgba(145, 175, 245, 0.22);
   position: relative;
   z-index: 2;
@@ -94,7 +94,7 @@ body,
   z-index: 1;
 }
 
-.cosmic-nav-rail > *:not(.nav-cliff-art) {
+.cosmic-nav-rail > * {
   position: relative;
   z-index: 2;
 }

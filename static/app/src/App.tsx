@@ -22,7 +22,6 @@ import { useAppStore, type ScreenRoute } from './state/useAppStore';
 import {
   CapabilityBadge,
   CosmicShellBackdrop,
-  NavCliffSilhouette,
   UnderstudyBrandMark,
   VerdictChip,
   formatCountdownDays,
@@ -164,7 +163,6 @@ export const App: React.FC = () => {
             </button>
           );
         })}
-        {!railCollapsed && <NavCliffSilhouette />}
       </nav>
 
       {/* Main Content Column */}

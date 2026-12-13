@@ -2,18 +2,16 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { QualityTier } from '../api/types';
+import cosmicStageSkyUrl from '../assets/cosmic-stage-sky.webp';
 import { LightingGradeConfig } from './grading';
 import { StageEdge, StageNode } from './layout';
 import {
   createBrushedMetalTexture,
   createChamferCrownGeometry,
-  createCosmicRidgeGeometry,
   createFresnelShroudGeometry,
   lodSegments,
 } from './StageGeometry';
 import {
-  COSMIC_CLIFF_FRAGMENT,
-  COSMIC_CLIFF_VERTEX,
   HOLO_PANEL_FRAGMENT,
   HOLO_PANEL_VERTEX,
   NEBULA_SKY_FRAGMENT,
@@ -193,34 +191,43 @@ const BackstageNebulaDome: React.FC = () => {
   );
 };
 
-const FlankingCosmicMountains: React.FC = () => {
-  const leftGeo = useMemo(() => createCosmicRidgeGeometry(-1), []);
-  const rightGeo = useMemo(() => createCosmicRidgeGeometry(1), []);
-  const leftUni = useMemo(() => ({ uSide: { value: -1 } }), []);
-  const rightUni = useMemo(() => ({ uSide: { value: 1 } }), []);
+const CosmicCycloramaBackdrop: React.FC = () => {
+  const tex = useMemo(() => {
+    const loader = new THREE.TextureLoader();
+    const t = loader.load(cosmicStageSkyUrl);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.minFilter = THREE.LinearFilter;
+    t.magFilter = THREE.LinearFilter;
+    return t;
+  }, []);
 
-  useEffect(() => () => leftGeo.dispose(), [leftGeo]);
-  useEffect(() => () => rightGeo.dispose(), [rightGeo]);
+  const geo = useMemo(() => {
+    const g = new THREE.PlaneGeometry(39, 17.6, 28, 1);
+    const pos = g.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i += 1) {
+      const x = pos.getX(i);
+      // Gentle concave panoramic bowl curving behind stage wings
+      const zCurve = Math.pow(x / 20, 2) * 5.2;
+      pos.setZ(i, zCurve);
+    }
+    pos.needsUpdate = true;
+    return g;
+  }, []);
+
+  useEffect(() => () => tex.dispose(), [tex]);
+  useEffect(() => () => geo.dispose(), [geo]);
 
   return (
-    <group>
-      <mesh geometry={leftGeo}>
-        <shaderMaterial
-          vertexShader={COSMIC_CLIFF_VERTEX}
-          fragmentShader={COSMIC_CLIFF_FRAGMENT}
-          uniforms={leftUni}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-      <mesh geometry={rightGeo}>
-        <shaderMaterial
-          vertexShader={COSMIC_CLIFF_VERTEX}
-          fragmentShader={COSMIC_CLIFF_FRAGMENT}
-          uniforms={rightUni}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-    </group>
+    <mesh geometry={geo} position={[0, 0.25, -13.0]} rotation={[-0.24, 0, 0]} renderOrder={-1}>
+      <meshBasicMaterial
+        map={tex}
+        transparent
+        opacity={0.96}
+        depthWrite={false}
+        fog={false}
+        blending={THREE.AdditiveBlending}
+      />
+    </mesh>
   );
 };
 
@@ -675,7 +682,7 @@ export const StageArchitecture: React.FC<{
     <group>
       <BackstageStudioEnv />
       <BackstageNebulaDome />
-      <FlankingCosmicMountains />
+      <CosmicCycloramaBackdrop />
       {renderSpotCones && <AmbientHoloPanels />}
       <DottedRigDrops />
 

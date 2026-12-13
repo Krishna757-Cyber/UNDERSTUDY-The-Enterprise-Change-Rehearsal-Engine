@@ -221,11 +221,8 @@ export const NEBULA_SKY_FRAGMENT = `
     float horizonGlow = exp(-pow(clamp((d.y + 0.01) / 0.11, -5.0, 5.0), 2.0));
 
     vec3 nebulaCol = deepCosmos;
-    nebulaCol += amethystNeb * wisp * (0.18 + 0.65 * leftWeight);
-    nebulaCol += sapphireCyan * wisp * (0.16 + 0.62 * rightWeight);
-    nebulaCol += tealGlow * filament * (0.08 + 0.42 * rightWeight);
-    nebulaCol += coralRift * (horizonGlow * 0.28 * leftWeight + filament * 0.26 * leftWeight);
-    nebulaCol += vec3(0.55, 0.20, 0.06) * horizonGlow * 0.14;
+    nebulaCol += amethystNeb * wisp * (0.08 + 0.18 * leftWeight);
+    nebulaCol += sapphireCyan * wisp * (0.07 + 0.16 * rightWeight);
 
     // Circular pinpoint star clusters (zero square artifacts)
     float s1 = pinpointStars(d, 130.0, 0.975, uTime);
@@ -257,8 +254,7 @@ export const NEBULA_SKY_FRAGMENT = `
     vec3 col = mix(deepCosmos * 0.4, nebulaCol, skyMask);
     col += vec3(0.84, 0.92, 1.0) * (s1 * 0.95 + s2 * 1.65) * skyMask;
     col += vec3(0.58, 0.25, 0.92) * moonHalo;
-    col = mix(col, planetBody, planetDisc * 0.96);
-    col += vec3(0.35, 0.78, 1.05) * (ringBand1 * 0.55 + ringBand2 * 0.30) * ringFrontMask;
+    col += vec3(0.18, 0.10, 0.34) * horizonGlow * 0.08;
 
     gl_FragColor = vec4(col, 1.0);
   }
