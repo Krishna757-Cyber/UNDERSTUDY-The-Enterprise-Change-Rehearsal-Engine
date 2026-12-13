@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { Code2 } from 'lucide-react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { callResolver } from '../api/bridgeClient';
@@ -331,30 +332,37 @@ export const StoryModeScreen: React.FC = () => {
             }}
           >
             <div
-              className="overlay-glass"
+              className="story-cue-card"
               style={{
-                maxInlineSize: '540px',
-                padding: '22px',
+                maxInlineSize: '435px',
+                padding: '18px 22px',
                 pointerEvents: 'auto',
-                backgroundColor: 'rgba(6, 10, 18, 0.88)',
               }}
             >
-              <div className="cue-label">
-                {ch.cue} · {STRINGS.story.illustrativeLabel}
+              <div className="cue-label" style={{ color: '#CBD5E1' }}>
+                {ch.cue} &nbsp;/&nbsp; {STRINGS.story.illustrativeLabel}
               </div>
               <h2
                 className="display-l"
                 style={{ marginBlockStart: '6px', fontSize: 'clamp(28px, 3.3vw, 48px)' }}
               >
                 {ch.prefix}
-                <em>{ch.italic}</em>
+                <em className="story-cue-em">{ch.italic}</em>
                 {ch.suffix}
               </h2>
               <p
                 className="measure-readable"
-                style={{ marginBlockStart: '12px', color: 'var(--text-300)' }}
+                style={{
+                  marginBlockStart: '12px',
+                  color: '#D5E0F0',
+                  lineHeight: 1.55,
+                }}
               >
-                {ch.body}
+                {ch.body}{' '}
+                <span className="story-cue-tag">
+                  <Code2 size={11} aria-hidden="true" />
+                  {ch.tag}
+                </span>
               </p>
               {realMetric && idx === 3 && (
                 <div

@@ -11,6 +11,8 @@ import {
   lodSegments,
 } from './StageGeometry';
 import {
+  NEBULA_SKY_FRAGMENT,
+  NEBULA_SKY_VERTEX,
   SPOT_CONE_FRAGMENT,
   SPOT_CONE_VERTEX,
   STAGE_FLOOR_FRAGMENT,
@@ -158,6 +160,92 @@ const DaisCleatsRing: React.FC<{ metalTex: THREE.DataTexture }> = ({ metalTex })
         bumpScale={0.006}
       />
     </instancedMesh>
+  );
+};
+
+const BackstageNebulaDome: React.FC = () => {
+  const matRef = useRef<THREE.ShaderMaterial>(null);
+  const uniforms = useMemo(() => ({ uTime: { value: 0 } }), []);
+  useFrame(({ clock }) => {
+    if (matRef.current?.uniforms.uTime) {
+      matRef.current.uniforms.uTime.value = clock.elapsedTime;
+    }
+  });
+  return (
+    <mesh>
+      <sphereGeometry args={[46, 28, 18]} />
+      <shaderMaterial
+        ref={matRef}
+        vertexShader={NEBULA_SKY_VERTEX}
+        fragmentShader={NEBULA_SKY_FRAGMENT}
+        uniforms={uniforms}
+        side={THREE.BackSide}
+        depthWrite={false}
+      />
+    </mesh>
+  );
+};
+
+const DottedRigDrops: React.FC = () => {
+  const ptsRef = useRef<THREE.Points>(null);
+  const angles = useMemo(
+    () => [-0.88, -0.72, -0.56, -0.44, -0.28, -0.12].map((a) => a * Math.PI),
+    [],
+  );
+  const dotsPerDrop = 18;
+  const total = angles.length * dotsPerDrop;
+
+  const { geometry, basePositions } = useMemo(() => {
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(total * 3);
+    const base = new Float32Array(total * 3);
+    let idx = 0;
+    for (const ang of angles) {
+      const rx = Math.cos(ang) * 7.68;
+      const rz = Math.sin(ang) * 7.68;
+      for (let d = 0; d < dotsPerDrop; d += 1) {
+        const y = 1.65 + (d / (dotsPerDrop - 1)) * 4.35;
+        pos[idx * 3] = rx;
+        pos[idx * 3 + 1] = y;
+        pos[idx * 3 + 2] = rz;
+        base[idx * 3] = rx;
+        base[idx * 3 + 1] = y;
+        base[idx * 3 + 2] = rz;
+        idx += 1;
+      }
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    return { geometry: geo, basePositions: base };
+  }, [angles, total]);
+
+  useEffect(() => () => geometry.dispose(), [geometry]);
+
+  useFrame(({ clock }) => {
+    if (!ptsRef.current) return;
+    const posAttr = geometry.getAttribute('position') as THREE.BufferAttribute;
+    const t = clock.elapsedTime * 0.45;
+    for (let i = 0; i < total; i += 1) {
+      const bx = basePositions[i * 3] ?? 0;
+      const by = basePositions[i * 3 + 1] ?? 2;
+      const bz = basePositions[i * 3 + 2] ?? 0;
+      const shiftY = 1.65 + ((by - 1.65 - t + 44) % 4.35);
+      posAttr.setXYZ(i, bx, shiftY, bz);
+    }
+    posAttr.needsUpdate = true;
+  });
+
+  return (
+    <points ref={ptsRef} geometry={geometry}>
+      <pointsMaterial
+        color="#FFB547"
+        size={0.095}
+        sizeAttenuation
+        transparent
+        opacity={0.78}
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+      />
+    </points>
   );
 };
 
@@ -498,6 +586,8 @@ export const StageArchitecture: React.FC<{
   return (
     <group>
       <BackstageStudioEnv />
+      <BackstageNebulaDome />
+      <DottedRigDrops />
 
       {/* Procedural linear-obsidian backstage deck with concentric cue rings */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
@@ -632,21 +722,21 @@ export const StageArchitecture: React.FC<{
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[7.8, 0.065, 10, trussSegs]} />
           <meshStandardMaterial
-            color="#354C73"
-            emissive="#16253E"
-            emissiveIntensity={0.42}
-            metalness={0.9}
-            roughness={0.22}
+            color="#4B72B0"
+            emissive="#2588FF"
+            emissiveIntensity={0.78}
+            metalness={0.86}
+            roughness={0.18}
           />
         </mesh>
         <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.26, 0]}>
           <torusGeometry args={[7.55, 0.04, 8, trussSegs]} />
           <meshStandardMaterial
-            color="#3D5680"
-            emissive="#1A2C4A"
-            emissiveIntensity={0.35}
-            metalness={0.88}
-            roughness={0.24}
+            color="#5582C8"
+            emissive="#36D9FF"
+            emissiveIntensity={0.58}
+            metalness={0.84}
+            roughness={0.2}
           />
         </mesh>
         <TrussLatticeRing />
@@ -658,7 +748,7 @@ export const StageArchitecture: React.FC<{
               <meshStandardMaterial
                 color="#36D9FF"
                 emissive="#36D9FF"
-                emissiveIntensity={0.45}
+                emissiveIntensity={1.25}
                 metalness={0.84}
                 roughness={0.22}
               />

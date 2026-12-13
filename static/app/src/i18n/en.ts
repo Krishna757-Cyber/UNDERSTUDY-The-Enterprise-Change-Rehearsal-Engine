@@ -39,6 +39,7 @@ export const STRINGS = {
         prefix: 'A change arrives ',
         italic: 'quietly',
         suffix: '.',
+        tag: 'Silent Trigger',
         body: 'A release date nears, an API note updates, or an engineer steps away. Everything in the tracker still looks green.',
       },
       {
@@ -46,6 +47,7 @@ export const STRINGS = {
         prefix: 'Context drifts ',
         italic: 'before anyone notices',
         suffix: '.',
+        tag: 'Drift Detection',
         body: 'Assumptions anchored to living pages shift silently. Deterministic checks surface potential drift before cutover.',
       },
       {
@@ -53,6 +55,7 @@ export const STRINGS = {
         prefix: 'The silos ',
         italic: 'go dark',
         suffix: '.',
+        tag: 'Cross-team Disconnection',
         body: 'Engineering shipped the code, yet Support has no country eligibility list and On-call has no verified rollback procedure.',
       },
       {
@@ -60,6 +63,7 @@ export const STRINGS = {
         prefix: 'So we ',
         italic: 'rehearse',
         suffix: '.',
+        tag: 'Audience Rehearsal',
         body: 'Audience-scoped agents run realistic tasks over only what each team can actually reach, citing verbatim verified quotes.',
       },
       {
@@ -67,6 +71,7 @@ export const STRINGS = {
         prefix: 'Repair only what ',
         italic: 'failed',
         suffix: '.',
+        tag: 'Human-Approved Repair',
         body: 'Missing facts become concrete repair proposals. Nothing writes back until an authorized human reviews and approves.',
       },
       {
@@ -74,6 +79,7 @@ export const STRINGS = {
         prefix: 'The house lights ',
         italic: 'come up',
         suffix: '.',
+        tag: 'Ready Gate',
         body: 'Repairs apply, affected rehearsals re-run automatically, approvals land, and the verdict shifts to Ready.',
       },
     ],

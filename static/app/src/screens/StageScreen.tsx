@@ -1,5 +1,20 @@
 import React, { Suspense, lazy, useMemo, useRef, useState } from 'react';
-import { Camera, Eye, Layers, RotateCw, Route as RouteIcon, Search, Sparkles } from 'lucide-react';
+import {
+  AlertTriangle,
+  Briefcase,
+  Circle,
+  CircleDot,
+  Diamond,
+  Eye,
+  FileText,
+  Home,
+  Layers,
+  LayoutGrid,
+  RotateCw,
+  Route as RouteIcon,
+  Search,
+  Sparkles,
+} from 'lucide-react';
 import { callResolver } from '../api/bridgeClient';
 import { useAppStore } from '../state/useAppStore';
 import {
@@ -244,22 +259,24 @@ export const StageScreen: React.FC = () => {
               >
                 {(
                   [
-                    ['THREE_QUARTER', '3/4 Stage'],
-                    ['FRONT_HOUSE', 'House'],
-                    ['TOP_PLOT', 'Top'],
-                    ['DAIS_CLOSE', 'Dais'],
+                    ['THREE_QUARTER', '3/4 Stage', Briefcase],
+                    ['FRONT_HOUSE', 'House', Home],
+                    ['TOP_PLOT', 'Top', Layers],
+                    ['DAIS_CLOSE', 'Dais', LayoutGrid],
                   ] as const
-                ).map(([preset, label]) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    className={`stage-hud-btn ${cameraPreset === preset ? 'is-active' : ''}`}
-                    onClick={() => selectPreset(preset)}
-                    aria-pressed={cameraPreset === preset}
-                  >
-                    <Camera size={11} aria-hidden="true" />
-                    {label}
-                  </button>
+                ).map(([preset, label, Icon], idx) => (
+                  <React.Fragment key={preset}>
+                    <button
+                      type="button"
+                      className={`stage-hud-btn ${cameraPreset === preset ? 'is-active' : ''}`}
+                      onClick={() => selectPreset(preset)}
+                      aria-pressed={cameraPreset === preset}
+                    >
+                      <Icon size={12} aria-hidden="true" />
+                      {label}
+                    </button>
+                    {idx === 0 && <span className="stage-hud-sep" aria-hidden="true" />}
+                  </React.Fragment>
                 ))}
                 <button
                   type="button"
@@ -267,7 +284,7 @@ export const StageScreen: React.FC = () => {
                   onClick={() => setAutoOrbit(!autoOrbit)}
                   aria-pressed={autoOrbit}
                 >
-                  <RotateCw size={11} aria-hidden="true" />
+                  <RotateCw size={12} aria-hidden="true" />
                   Orbit
                 </button>
                 <button
@@ -276,29 +293,58 @@ export const StageScreen: React.FC = () => {
                   onClick={() => setTransitionCue(transitionCue === 'SWEEP' ? 'NONE' : 'SWEEP')}
                   aria-pressed={transitionCue === 'SWEEP'}
                 >
-                  <Sparkles size={11} aria-hidden="true" />
+                  <Sparkles size={12} aria-hidden="true" />
                   Sweep
                 </button>
               </div>
 
-              {/* Bottom-right Non-Color Geometric Legend */}
+              {/* Top-right Interactive Layer Legend Capsule */}
               <div
-                aria-hidden="true"
-                className="overlay-glass"
+                role="group"
+                aria-label="Filter stage by node kind"
+                className="stage-legend-bar"
                 style={{
                   position: 'absolute',
-                  insetBlockStart: '10px',
+                  insetBlockStart: '12px',
                   insetInlineEnd: '12px',
                   zIndex: 8,
-                  padding: '4px 10px',
-                  borderRadius: '10px',
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '10px',
-                  color: 'var(--text-300)',
-                  letterSpacing: '0.03em',
                 }}
               >
-                ⬡ Core · ◆ Claim · ■ Work · ▭ Page · ◉ Seat · ◇ Gap
+                {(
+                  [
+                    ['ALL', 'Core', CircleDot],
+                    ['CLAIM', 'Claim', Diamond],
+                    ['WORK_ITEM', 'Work', Layers],
+                    ['PAGE', 'Page', FileText],
+                    ['AUDIENCE_SEAT', 'Seat', Circle],
+                    ['GHOST', 'Gap', AlertTriangle],
+                  ] as const
+                ).map(([kind, label, Icon], idx) => {
+                  const isActive = filterKind === kind;
+                  return (
+                    <React.Fragment key={kind}>
+                      <button
+                        type="button"
+                        className={`stage-legend-btn ${isActive ? 'is-active' : ''}`}
+                        onClick={() =>
+                          setFilterKind(kind === 'ALL' ? 'ALL' : isActive ? 'ALL' : kind)
+                        }
+                        aria-pressed={isActive}
+                      >
+                        <Icon size={11} aria-hidden="true" />
+                        <span>{label}</span>
+                      </button>
+                      {idx < 5 && (
+                        <span
+                          aria-hidden="true"
+                          style={{ color: 'var(--text-500)', fontSize: '9px' }}
+                        >
+                          ·
+                        </span>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
               </div>
             </div>
           ) : (

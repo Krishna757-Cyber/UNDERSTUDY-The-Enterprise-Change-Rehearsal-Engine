@@ -1,4 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  BarChart3,
+  Box,
+  FileText,
+  Headphones,
+  Layers,
+  Play,
+  Rocket,
+  ShieldCheck,
+  UserCheck,
+  Users,
+} from 'lucide-react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Line, OrbitControls, PerformanceMonitor } from '@react-three/drei';
 import {
@@ -55,6 +68,46 @@ export interface StageCanvasProps {
 function compactNodeLabel(raw: string): string {
   const clean = raw.replace(/^\[Understudy Demo\]\s*/i, '').trim();
   return clean.length > 18 ? `${clean.slice(0, 17)}…` : clean;
+}
+
+function renderNodeGlyph(node: StageNode, accent: string): React.ReactNode {
+  const size = 12;
+  const props = { size, color: accent, strokeWidth: 2, 'aria-hidden': true as const };
+  if (node.kind === 'CORE') return <Layers {...props} />;
+  if (node.kind === 'WORK_ITEM') return <Box {...props} />;
+  if (node.kind === 'PAGE') return <FileText {...props} />;
+  if (node.kind === 'PERSON') return <UserCheck {...props} />;
+  if (node.kind === 'GHOST') return <AlertTriangle {...props} />;
+  if (node.kind === 'CLAIM') {
+    if (/release|ship|approval/i.test(node.label)) return <Rocket {...props} />;
+    return <ShieldCheck {...props} />;
+  }
+  if (node.kind === 'AUDIENCE_SEAT') {
+    if (/sales/i.test(node.label)) return <BarChart3 {...props} />;
+    if (/support/i.test(node.label)) return <Headphones {...props} />;
+    if (/on-call|oncall/i.test(node.label)) return <Play {...props} />;
+    if (/leader/i.test(node.label)) return <Users {...props} />;
+    return <Headphones {...props} />;
+  }
+  return <Box {...props} />;
+}
+
+function resolvePillAccent(node: StageNode, isFocused: boolean): string {
+  if (isFocused) return '#36D9FF';
+  if (node.state === 'HOLD') return '#FF5364';
+  if (node.state === 'PASS') return '#48D9A0';
+  if (node.state === 'GHOST') return '#9FB4D9';
+  if (node.state === 'REVIEW') {
+    if (node.kind === 'CORE' || node.kind === 'CLAIM') return '#FFB547';
+    if (node.kind === 'AUDIENCE_SEAT' && /leader/i.test(node.label)) return '#A78BFA';
+    return '#36D9FF';
+  }
+  if (node.kind === 'CLAIM' && /release|approval/i.test(node.label)) return '#A78BFA';
+  if (node.kind === 'AUDIENCE_SEAT') {
+    if (/support/i.test(node.label)) return '#A78BFA';
+    return '#36D9FF';
+  }
+  return stateColorHex(node.state);
 }
 
 function selectVisibleLabels(
@@ -293,14 +346,15 @@ function StageSceneContent({
           continue;
         }
         const labelLen = compactNodeLabel(n.label).length + (n.pathStepNumber ? 3 : 0);
-        const halfW = Math.min(18, Math.max(7.2, labelLen * 0.54 + 3.2));
-        const xPct = Math.min(98 - halfW, Math.max(halfW + 2, (projVec.x * 0.5 + 0.5) * 100));
-        let yPct = Math.min(81, Math.max(10, (-projVec.y * 0.5 + 0.5) * 100));
-        if (inStory && xPct < 54 && yPct > 40) {
+        const halfW = Math.min(14, Math.max(4.8, labelLen * 0.36 + 2.2));
+        const xPct = Math.min(97 - halfW, Math.max(halfW + 3, (projVec.x * 0.5 + 0.5) * 100));
+        let yPct = Math.min(82, Math.max(14, (-projVec.y * 0.5 + 0.5) * 100));
+        const isPriority = n.id === selectedNodeId || n.id === hoveredId || n.kind === 'CORE';
+        // Only mask non-priority labels inside the Story Mode card bounds so the Core and bottom seats stay visible
+        if (inStory && !isPriority && xPct - halfW < 40 && yPct > 28 && yPct < 65) {
           el.style.opacity = '0';
           continue;
         }
-        const isPriority = n.id === selectedNodeId || n.id === hoveredId || n.kind === 'CORE';
         const overlaps = (cx: number, cy: number) =>
           placed.some(
             (p) => Math.abs(p.x - cx) < p.halfW + halfW + 1.4 && Math.abs(p.y - cy) < 6.8,
@@ -461,8 +515,8 @@ function StageSceneContent({
         <EffectComposer multisampling={0}>
           <Bloom
             blendFunction={BlendFunction.SCREEN}
-            luminanceThreshold={bloomState.threshold}
-            intensity={bloomState.intensity}
+            luminanceThreshold={Math.min(0.64, bloomState.threshold)}
+            intensity={bloomState.intensity * 1.2}
             mipmapBlur
           />
           <HueSaturation saturation={bloomState.saturation} />
@@ -583,6 +637,8 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
         {visibleLabels.map((n) => {
           const stateHex = stateColorHex(n.state);
           const isFocused = props.selectedNodeId === n.id || hoveredId === n.id;
+          const accentHex = resolvePillAccent(n, isFocused);
+          const useDotOnly = n.kind === 'PERSON' || props.storyProgress !== undefined;
           return (
             <div
               key={`lbl-${n.id}`}
@@ -594,40 +650,64 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
                 position: 'absolute',
                 left: '50%',
                 top: '50%',
-                transform: 'translate(-50%, -50%)',
+                transform: 'translate(-50%, -88%)',
                 display: 'flex',
+                flexDirection: 'column',
                 alignItems: 'center',
-                gap: '6px',
-                backgroundColor: 'rgba(8, 12, 20, 0.84)',
-                backdropFilter: 'blur(8px)',
-                borderWidth: '1px',
-                borderStyle: n.state === 'GHOST' ? 'dashed' : 'solid',
-                borderColor: isFocused ? '#36D9FF' : 'rgba(150,185,235,0.26)',
-                borderRadius: '7px',
-                padding: '3px 8px',
-                color: '#F3F7FC',
-                fontFamily: 'var(--font-mono)',
-                fontSize: '10px',
-                letterSpacing: '0.02em',
-                whiteSpace: 'nowrap',
                 opacity: 0,
-                transition: 'border-color 150ms ease',
               }}
             >
-              <span
+              <div
                 style={{
-                  inlineSize: '6px',
-                  blockSize: '6px',
-                  borderRadius: '50%',
-                  backgroundColor: stateHex,
-                  boxShadow: `0 0 6px ${stateHex}`,
-                  flexShrink: 0,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '7px',
+                  background:
+                    'linear-gradient(135deg, rgba(12, 20, 38, 0.90), rgba(7, 11, 22, 0.92))',
+                  backdropFilter: 'blur(10px)',
+                  borderWidth: '1.5px',
+                  borderStyle: n.state === 'GHOST' ? 'dashed' : 'solid',
+                  borderColor: accentHex,
+                  borderRadius: '999px',
+                  padding: '4px 11px',
+                  color: '#F3F7FC',
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '10.5px',
+                  letterSpacing: '0.02em',
+                  whiteSpace: 'nowrap',
+                  boxShadow: `0 0 14px ${accentHex}44, inset 0 1px 0 rgba(255,255,255,0.14)`,
+                  transition: 'border-color 150ms ease, box-shadow 150ms ease',
+                }}
+              >
+                {useDotOnly ? (
+                  <span
+                    style={{
+                      inlineSize: '7px',
+                      blockSize: '7px',
+                      borderRadius: '50%',
+                      backgroundColor: stateHex,
+                      boxShadow: `0 0 8px ${stateHex}`,
+                      flexShrink: 0,
+                    }}
+                  />
+                ) : (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
+                    {renderNodeGlyph(n, accentHex)}
+                  </span>
+                )}
+                <span>
+                  {n.pathStepNumber ? `#${n.pathStepNumber} ` : ''}
+                  {compactNodeLabel(n.label)}
+                </span>
+              </div>
+              <div
+                style={{
+                  inlineSize: '1.5px',
+                  blockSize: n.kind === 'CORE' ? '16px' : '11px',
+                  background: `linear-gradient(180deg, ${accentHex}cc, rgba(5, 7, 12, 0))`,
+                  boxShadow: `0 0 6px ${accentHex}66`,
                 }}
               />
-              <span>
-                {n.pathStepNumber ? `#${n.pathStepNumber} ` : ''}
-                {compactNodeLabel(n.label)}
-              </span>
             </div>
           );
         })}

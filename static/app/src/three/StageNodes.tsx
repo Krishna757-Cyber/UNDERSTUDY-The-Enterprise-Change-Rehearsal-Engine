@@ -2,7 +2,54 @@ import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { StageNode, stateColorHex } from './layout';
-import { GHOST_SCANLINE_FRAGMENT, GHOST_SCANLINE_VERTEX } from './StageShaders';
+import {
+  FLOOR_GLOW_PAD_FRAGMENT,
+  FLOOR_GLOW_PAD_VERTEX,
+  GHOST_SCANLINE_FRAGMENT,
+  GHOST_SCANLINE_VERTEX,
+} from './StageShaders';
+
+const FloorGlowPad: React.FC<{
+  y: number;
+  radius: number;
+  colorHex: string;
+  intensity: number;
+}> = ({ y, radius, colorHex, intensity }) => {
+  const matRef = useRef<THREE.ShaderMaterial>(null);
+  const uniforms = useMemo(
+    () => ({
+      uColor: { value: new THREE.Color('#36D9FF') },
+      uIntensity: { value: intensity },
+      uTime: { value: 0 },
+    }),
+    [],
+  );
+  useFrame(({ clock }) => {
+    if (matRef.current) {
+      matRef.current.uniforms.uColor?.value.set(colorHex);
+      if (matRef.current.uniforms.uIntensity) {
+        matRef.current.uniforms.uIntensity.value = intensity;
+      }
+      if (matRef.current.uniforms.uTime) {
+        matRef.current.uniforms.uTime.value = clock.elapsedTime;
+      }
+    }
+  });
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, y, 0]}>
+      <circleGeometry args={[radius, 32]} />
+      <shaderMaterial
+        ref={matRef}
+        vertexShader={FLOOR_GLOW_PAD_VERTEX}
+        fragmentShader={FLOOR_GLOW_PAD_FRAGMENT}
+        uniforms={uniforms}
+        transparent
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+      />
+    </mesh>
+  );
+};
 
 export interface StageNodeViewProps {
   node: StageNode;
@@ -208,18 +255,27 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
           </mesh>
           <group ref={floatBodyRef}>
             <mesh castShadow>
-              <icosahedronGeometry args={[0.48, 0]} />
+              <sphereGeometry args={[0.44, 24, 24]} />
               <meshPhysicalMaterial
                 ref={beaconMatRef}
                 color={colorHex}
                 emissive={colorHex}
-                emissiveIntensity={emissiveBoost * 1.18}
-                roughness={0.14}
-                metalness={0.45}
-                clearcoat={0.85}
-                clearcoatRoughness={0.12}
+                emissiveIntensity={emissiveBoost * 1.32}
+                roughness={0.12}
+                metalness={0.35}
+                clearcoat={0.95}
+                clearcoatRoughness={0.08}
                 transparent={dimmed}
                 opacity={baseOpacity}
+              />
+            </mesh>
+            <mesh>
+              <icosahedronGeometry args={[0.5, 1]} />
+              <meshBasicMaterial
+                color="#FFF2CC"
+                wireframe
+                transparent
+                opacity={0.42 * baseOpacity}
               />
             </mesh>
             <mesh ref={spinARef} rotation={[0.45, 0.2, 0]}>
@@ -256,9 +312,15 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
         </group>
       )}
 
-      {/* CLAIM: Hovering diamond crystal + counter-rotating chrome bezel + deck contact ring */}
+      {/* CLAIM: Hovering diamond crystal + counter-rotating chrome bezel + deck glow */}
       {node.kind === 'CLAIM' && (
         <group>
+          <FloorGlowPad
+            y={floorOffsetY + 0.012}
+            radius={0.48}
+            colorHex={colorHex}
+            intensity={dimmed ? 0.15 : 0.65}
+          />
           <mesh position={[0, floorOffsetY * 0.5, 0]}>
             <cylinderGeometry args={[0.012, 0.022, Math.abs(floorOffsetY), 8]} />
             <meshStandardMaterial
@@ -310,9 +372,23 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
         </group>
       )}
 
-      {/* WORK_ITEM: Chamfered dark telemetry tower with sequenced pulsing seam */}
+      {/* WORK_ITEM: Chamfered dark telemetry tower with sequenced pulsing seam + deck floor glow */}
       {node.kind === 'WORK_ITEM' && (
         <group rotation={[0, facingYaw, 0]}>
+          <FloorGlowPad
+            y={floorOffsetY + 0.012}
+            radius={0.62}
+            colorHex={colorHex}
+            intensity={dimmed ? 0.15 : 0.85}
+          />
+          <mesh position={[0, floorOffsetY + 0.025, 0]}>
+            <boxGeometry args={[0.27, 0.035, 0.27]} />
+            <meshStandardMaterial
+              color={colorHex}
+              emissive={colorHex}
+              emissiveIntensity={emissiveBoost * 0.72}
+            />
+          </mesh>
           <mesh position={[0, floorOffsetY * 0.5 - 0.03, 0]} castShadow receiveShadow>
             <boxGeometry args={[0.22, towerHeight, 0.22]} />
             <meshPhysicalMaterial
@@ -355,6 +431,12 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
       {/* PAGE: Floating Confluence clearcoat glass holo-lectern over pedestal projector */}
       {node.kind === 'PAGE' && (
         <group rotation={[0, facingYaw, 0]}>
+          <FloorGlowPad
+            y={floorOffsetY + 0.012}
+            radius={0.55}
+            colorHex={colorHex}
+            intensity={dimmed ? 0.15 : 0.65}
+          />
           <mesh position={[0, floorOffsetY * 0.5, 0]}>
             <cylinderGeometry args={[0.02, 0.032, Math.max(0.2, Math.abs(floorOffsetY)), 8]} />
             <meshStandardMaterial
@@ -457,9 +539,15 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
         </group>
       )}
 
-      {/* AUDIENCE_SEAT: Sculpted curved theatre loge booth + animated HOLD warning halo */}
+      {/* AUDIENCE_SEAT: Sculpted curved theatre loge booth + luminous deck puddle */}
       {node.kind === 'AUDIENCE_SEAT' && (
         <group position={[0, -0.22, 0]} rotation={[0, facingYaw, 0]}>
+          <FloorGlowPad
+            y={-0.115}
+            radius={1.25}
+            colorHex={colorHex}
+            intensity={dimmed ? 0.18 : 1.05}
+          />
           <mesh position={[0, 0, 0]} castShadow receiveShadow>
             <cylinderGeometry args={[0.48, 0.56, 0.13, 30]} />
             <meshStandardMaterial
