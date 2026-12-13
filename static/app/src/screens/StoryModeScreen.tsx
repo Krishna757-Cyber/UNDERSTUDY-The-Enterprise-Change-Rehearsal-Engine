@@ -246,12 +246,14 @@ export const StoryModeScreen: React.FC = () => {
         style={{
           position: 'sticky',
           top: '56px',
-          blockSize: '420px',
+          blockSize: 'min(520px, calc(100vh - 180px))',
+          minBlockSize: '420px',
           marginInline: '16px',
           marginBlockStart: '12px',
           borderRadius: '14px',
           overflow: 'hidden',
           border: '1px solid rgba(150,185,235,0.14)',
+          backgroundColor: '#05070C',
         }}
       >
         {webglReady ? (
@@ -301,7 +303,16 @@ export const StoryModeScreen: React.FC = () => {
       </div>
 
       {/* Scroll Chapters */}
-      <div className="story-track" style={{ padding: '24px 24px 64px 24px' }}>
+      <div
+        className="story-track"
+        style={{
+          position: 'relative',
+          zIndex: 6,
+          marginBlockStart: reducedMotion ? '12px' : '-275px',
+          padding: '24px 24px 64px 24px',
+          pointerEvents: 'none',
+        }}
+      >
         {STRINGS.story.chapters.map((ch, idx) => (
           <section
             key={ch.cue}
@@ -318,7 +329,10 @@ export const StoryModeScreen: React.FC = () => {
               if (reducedMotion) setChapterIdx(idx);
             }}
           >
-            <div className="overlay-glass" style={{ maxInlineSize: '640px', padding: '24px' }}>
+            <div
+              className="overlay-glass"
+              style={{ maxInlineSize: '540px', padding: '22px', pointerEvents: 'auto' }}
+            >
               <div className="cue-label">
                 {ch.cue} · {STRINGS.story.illustrativeLabel}
               </div>
@@ -357,7 +371,10 @@ export const StoryModeScreen: React.FC = () => {
 
         {/* Final Card */}
         <section style={{ paddingBlock: '40px' }}>
-          <div className="overlay-glass" style={{ maxInlineSize: '680px', padding: '32px' }}>
+          <div
+            className="overlay-glass"
+            style={{ maxInlineSize: '600px', padding: '28px', pointerEvents: 'auto' }}
+          >
             <div className="cue-label">Curtain Up</div>
             <h2 className="display-xl" style={{ marginBlockStart: '8px' }}>
               {STRINGS.story.finalCard.prefix}

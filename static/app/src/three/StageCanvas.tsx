@@ -1,15 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Html, Line, OrbitControls, PerformanceMonitor } from '@react-three/drei';
+import { Line, OrbitControls, PerformanceMonitor } from '@react-three/drei';
 import {
   Bloom,
   ChromaticAberration,
   EffectComposer,
   HueSaturation,
   Noise,
+  ToneMapping,
   Vignette,
 } from '@react-three/postprocessing';
-import { BlendFunction } from 'postprocessing';
+import { BlendFunction, ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import type { QualityTier, VerdictOverall } from '../api/types';
@@ -37,13 +38,15 @@ const SPOT_CONE_VERTEX = /* glsl */ `
   }
 `;
 
+// Clamp base base factor >= 0.0001 so HLSL pow(0.0, 1.8) never produces NaN on Windows GPUs.
 const SPOT_CONE_FRAGMENT = /* glsl */ `
   uniform vec3 uColor;
   uniform float uOpacity;
   uniform float uTime;
   varying vec2 vUv;
   void main() {
-    float fade = pow(vUv.y, 1.8) * 0.42;
+    float safeY = clamp(vUv.y, 0.0001, 1.0);
+    float fade = pow(safeY, 1.8) * 0.34 * smoothstep(0.0, 0.12, vUv.y);
     float shimmer = 0.85 + 0.15 * sin(vUv.x * 18.0 + uTime * 0.8);
     gl_FragColor = vec4(uColor, fade * uOpacity * shimmer);
   }
@@ -69,6 +72,50 @@ const GHOST_SCANLINE_FRAGMENT = /* glsl */ `
     gl_FragColor = vec4(uColor, alpha);
   }
 `;
+
+function compactNodeLabel(raw: string): string {
+  const clean = raw.replace(/^\[Understudy Demo\]\s*/i, '').trim();
+  return clean.length > 18 ? `${clean.slice(0, 17)}…` : clean;
+}
+
+function selectVisibleLabels(nodes: StageNode[], selectedNodeId: string | null): StageNode[] {
+  // Keep 3D stage readable: show primary structure/actors by default plus any selected node.
+  const eligible = nodes.filter(
+    (n) =>
+      n.id === selectedNodeId ||
+      n.kind === 'CORE' ||
+      n.kind === 'GHOST' ||
+      n.kind === 'AUDIENCE_SEAT' ||
+      n.kind === 'CLAIM' ||
+      n.kind === 'PERSON',
+  );
+  const prioritized = [...eligible].sort((a, b) => {
+    const score = (n: StageNode) =>
+      n.id === selectedNodeId
+        ? 100
+        : n.kind === 'CORE'
+          ? 90
+          : n.kind === 'GHOST'
+            ? 85
+            : n.kind === 'AUDIENCE_SEAT'
+              ? 75
+              : n.kind === 'CLAIM'
+                ? 65
+                : 50;
+    return score(b) - score(a);
+  });
+  const accepted: StageNode[] = [];
+  for (const candidate of prioritized) {
+    if (accepted.length >= 16) break;
+    const tooClose = accepted.some((other) => {
+      const dx = candidate.position[0] - other.position[0];
+      const dz = candidate.position[2] - other.position[2];
+      return Math.abs(dx) < 3.2 && Math.abs(dz) < 1.8 && candidate.id !== selectedNodeId;
+    });
+    if (!tooClose) accepted.push(candidate);
+  }
+  return accepted;
+}
 
 function DustMotes({
   count,
@@ -234,7 +281,7 @@ function StageNodeView({
           <meshStandardMaterial
             color={color}
             emissive={color}
-            emissiveIntensity={selected ? 1.35 : node.state === 'HOLD' ? 0.85 : 0.55}
+            emissiveIntensity={selected ? 1.05 : node.state === 'HOLD' ? 0.65 : 0.45}
             roughness={0.35}
             metalness={0.25}
             transparent={dimmed || node.kind === 'AUDIENCE_SEAT'}
@@ -257,6 +304,8 @@ function StageNodeView({
 
 function StageSceneContent({
   graph,
+  visibleLabels,
+  labelDomMapRef,
   verdictOverall,
   qualityTier,
   selectedNodeId,
@@ -265,11 +314,14 @@ function StageSceneContent({
   storyProgress,
   onSelectNode,
   onQualityDowngrade,
-}: StageCanvasProps & { onQualityDowngrade: () => void }) {
+}: StageCanvasProps & {
+  visibleLabels: StageNode[];
+  labelDomMapRef: React.RefObject<Map<string, HTMLDivElement>>;
+  onQualityDowngrade: () => void;
+}) {
   const { gl, camera } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [visibleLabels, setVisibleLabels] = useState<StageNode[]>([]);
 
   const keyLightRef = useRef<THREE.DirectionalLight>(null);
   const fillLightRef = useRef<THREE.DirectionalLight>(null);
@@ -278,6 +330,8 @@ function StageSceneContent({
   const gradeToRef = useRef(GRADE_BY_VERDICT[verdictOverall]);
   const gradeAnimRef = useRef(1);
   const transitionTimerRef = useRef(0);
+  const chromaOffsetVec = useMemo(() => new THREE.Vector2(0, 0), []);
+  const projVec = useMemo(() => new THREE.Vector3(), []);
 
   const sweepConeRef = useRef<THREE.Mesh>(null);
   const sweepMat = useMemo(
@@ -317,7 +371,6 @@ function StageSceneContent({
 
   const byId = useMemo(() => new Map(graph.nodes.map((n) => [n.id, n])), [graph.nodes]);
 
-  // 1-hop neighborhood when hovering or selecting
   const activeNeighborIds = useMemo(() => {
     const focus = selectedNodeId ?? hoveredId;
     if (!focus) return null;
@@ -329,36 +382,6 @@ function StageSceneContent({
     return set;
   }, [graph.edges, hoveredId, selectedNodeId]);
 
-  // Collision-avoidance label budget (<= 40 labels)
-  useEffect(() => {
-    const prioritized = [...graph.nodes].sort((a, b) => {
-      const score = (n: StageNode) =>
-        n.id === selectedNodeId
-          ? 100
-          : n.kind === 'CORE'
-            ? 90
-            : n.kind === 'GHOST'
-              ? 80
-              : n.kind === 'AUDIENCE_SEAT'
-                ? 70
-                : n.kind === 'CLAIM'
-                  ? 60
-                  : 20;
-      return score(b) - score(a);
-    });
-    const accepted: StageNode[] = [];
-    for (const candidate of prioritized) {
-      if (accepted.length >= 36) break;
-      const tooClose = accepted.some((other) => {
-        const dx = candidate.position[0] - other.position[0];
-        const dz = candidate.position[2] - other.position[2];
-        return Math.hypot(dx, dz) < 1.35 && candidate.id !== selectedNodeId;
-      });
-      if (!tooClose) accepted.push(candidate);
-    }
-    setVisibleLabels(accepted);
-  }, [graph.nodes, selectedNodeId]);
-
   const [bloomState, setBloomState] = useState({
     threshold: GRADE_BY_VERDICT[verdictOverall].bloomThreshold,
     intensity: GRADE_BY_VERDICT[verdictOverall].bloomIntensity,
@@ -366,16 +389,15 @@ function StageSceneContent({
     dustSpeed: GRADE_BY_VERDICT[verdictOverall].dustSpeed,
     dustJitter: GRADE_BY_VERDICT[verdictOverall].dustJitter,
     dustRise: GRADE_BY_VERDICT[verdictOverall].dustRise,
-    chromaticOffset: 0,
+    chromaActive: false,
   });
 
   const tmpKeyColor = useMemo(() => new THREE.Color(), []);
   const tmpFillColor = useMemo(() => new THREE.Color(), []);
-  const targetLook = useMemo(() => new THREE.Vector3(0, 0.8, 0), []);
-  const targetCam = useMemo(() => new THREE.Vector3(0, 8.2, 15.2), []);
+  const targetLook = useMemo(() => new THREE.Vector3(0, 0.4, 1.4), []);
+  const targetCam = useMemo(() => new THREE.Vector3(0, 10.0, 18.8), []);
 
   useFrame((state, delta) => {
-    // 900 ms grade interpolation
     if (gradeAnimRef.current < 1) {
       gradeAnimRef.current = Math.min(1, gradeAnimRef.current + delta / 0.9);
       const interpolated = lerpGrade(
@@ -395,6 +417,8 @@ function StageSceneContent({
         fillLightRef.current.color.copy(tmpFillColor);
         fillLightRef.current.intensity = interpolated.fillIntensity;
       }
+      const chromaActive = transitionCue !== 'NONE' && transitionTimerRef.current < 0.8;
+      chromaOffsetVec.set(chromaActive ? 0.0008 : 0, 0);
       setBloomState({
         threshold: interpolated.bloomThreshold,
         intensity: interpolated.bloomIntensity,
@@ -402,9 +426,9 @@ function StageSceneContent({
         dustSpeed: interpolated.dustSpeed,
         dustJitter: interpolated.dustJitter,
         dustRise: interpolated.dustRise,
-        chromaticOffset: transitionTimerRef.current < 0.8 ? 0.0008 : 0,
+        chromaActive,
       });
-    } else {
+    } else if (qualityTier === 'Performance') {
       gl.toneMappingExposure = GRADE_BY_VERDICT[verdictOverall].exposure;
     }
 
@@ -413,27 +437,46 @@ function StageSceneContent({
     if (sweepConeRef.current) {
       if (transitionCue === 'SWEEP') {
         sweepConeRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 1.4) * 0.8;
-        sweepMat.uniforms.uOpacity!.value = 0.65;
+        sweepMat.uniforms.uOpacity!.value = 0.58;
       } else {
         sweepConeRef.current.rotation.y = 0;
-        sweepMat.uniforms.uOpacity!.value = verdictOverall === 'GO' ? 0.45 : 0.25;
+        sweepMat.uniforms.uOpacity!.value = verdictOverall === 'GO' ? 0.42 : 0.24;
       }
     }
 
-    // Story scroll camera choreography OR focus dolly
     if (typeof storyProgress === 'number') {
       const p = storyProgress;
       const angle = -0.35 + p * 1.15;
-      const radius = 15.5 - p * 4.2;
+      const radius = 19.2 - p * 4.8;
       camera.position.lerp(
-        targetCam.set(Math.sin(angle) * radius, 8.2 - p * 2.1, Math.cos(angle) * radius),
-        0.08,
+        targetCam.set(Math.sin(angle) * radius, 9.8 - p * 2.2, Math.cos(angle) * radius),
+        0.1,
       );
-      camera.lookAt(0, 0.8, 0);
+      camera.lookAt(0, 0.4, 1.4);
     } else if (selectedNodeId && byId.has(selectedNodeId) && controlsRef.current) {
       const node = byId.get(selectedNodeId)!;
       targetLook.set(node.position[0], node.position[1], node.position[2]);
       controlsRef.current.target.lerp(targetLook, 0.12);
+    }
+
+    // Project collision-avoided labels smoothly into pure DOM overlay without React re-renders
+    const map = labelDomMapRef.current;
+    if (map) {
+      camera.updateMatrixWorld();
+      for (const n of visibleLabels) {
+        const el = map.get(n.id);
+        if (!el) continue;
+        projVec.set(n.position[0], n.position[1] + 0.7, n.position[2]).project(camera);
+        if (projVec.z > 1 || projVec.z < -1) {
+          el.style.opacity = '0';
+          continue;
+        }
+        const xPct = Math.min(92, Math.max(8, (projVec.x * 0.5 + 0.5) * 100));
+        const yPct = Math.min(89, Math.max(10, (-projVec.y * 0.5 + 0.5) * 100));
+        el.style.left = `${xPct.toFixed(2)}%`;
+        el.style.top = `${yPct.toFixed(2)}%`;
+        el.style.opacity = '1';
+      }
     }
   });
 
@@ -444,7 +487,7 @@ function StageSceneContent({
     <>
       <PerformanceMonitor onDecline={onQualityDowngrade} />
       <color attach="background" args={['#05070C']} />
-      <fog attach="fog" args={['#05070C', 14, 34]} />
+      <fog attach="fog" args={['#05070C', 18, 42]} />
 
       <ambientLight intensity={0.28} />
       <directionalLight
@@ -526,60 +569,44 @@ function StageSceneContent({
         />
       ))}
 
-      {/* Collision-avoided HTML Label Overlay */}
-      {visibleLabels.map((n) => (
-        <Html
-          key={`lbl-${n.id}`}
-          position={[n.position[0], n.position[1] + 0.65, n.position[2]]}
-          center
-          distanceFactor={12}
-          style={{ pointerEvents: 'none' }}
-        >
-          <div
-            style={{
-              backgroundColor: 'rgba(8, 11, 18, 0.78)',
-              border: `1px solid ${selectedNodeId === n.id ? '#36D9FF' : 'rgba(150,185,235,0.18)'}`,
-              borderRadius: '6px',
-              padding: '2px 6px',
-              color: '#F3F7FC',
-              fontFamily: 'var(--font-mono)',
-              fontSize: '10px',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {n.pathStepNumber ? `#${n.pathStepNumber} ` : ''}
-            {n.label}
-          </div>
-        </Html>
-      ))}
-
       {typeof storyProgress !== 'number' && (
         <OrbitControls
           ref={controlsRef}
+          target={[0, 0.4, 1.4]}
           enableDamping
           dampingFactor={0.08}
           minDistance={4}
-          maxDistance={26}
+          maxDistance={28}
           maxPolarAngle={Math.PI * 0.47}
         />
       )}
 
       {qualityTier !== 'Performance' && (
-        <EffectComposer>
+        <EffectComposer multisampling={0}>
           <Bloom
+            blendFunction={BlendFunction.SCREEN}
             luminanceThreshold={bloomState.threshold}
             intensity={bloomState.intensity}
             mipmapBlur
           />
           <HueSaturation saturation={bloomState.saturation} />
           <Vignette offset={0.28} darkness={0.35} />
-          <Noise opacity={qualityTier === 'Cinematic' ? 0.025 : 0.015} />
-          <ChromaticAberration
-            blendFunction={BlendFunction.NORMAL}
-            offset={new THREE.Vector2(bloomState.chromaticOffset, 0)}
-            radialModulation={false}
-            modulationOffset={0.15}
+          <Noise
+            blendFunction={BlendFunction.SOFT_LIGHT}
+            premultiply
+            opacity={qualityTier === 'Cinematic' ? 0.03 : 0.015}
           />
+          {bloomState.chromaActive ? (
+            <ChromaticAberration
+              blendFunction={BlendFunction.NORMAL}
+              offset={chromaOffsetVec}
+              radialModulation={false}
+              modulationOffset={0.15}
+            />
+          ) : (
+            <></>
+          )}
+          <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
         </EffectComposer>
       )}
     </>
@@ -590,6 +617,12 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
   const [paused, setPaused] = useState(typeof document !== 'undefined' ? document.hidden : false);
   const [adaptiveTier, setAdaptiveTier] = useState<QualityTier>(props.qualityTier);
   const containerRef = useRef<HTMLDivElement>(null);
+  const labelDomMapRef = useRef<Map<string, HTMLDivElement>>(new Map());
+
+  const visibleLabels = useMemo(
+    () => selectVisibleLabels(props.graph.nodes, props.selectedNodeId),
+    [props.graph.nodes, props.selectedNodeId],
+  );
 
   useEffect(() => {
     setAdaptiveTier(props.qualityTier);
@@ -620,14 +653,22 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
       tabIndex={0}
       onKeyDown={handleKeyDown}
       aria-label="Interactive 3D Stage Canvas. Press Tab to cycle nodes, Escape to reset selection."
-      style={{ inlineSize: '100%', blockSize: '100%', minBlockSize: '420px', position: 'relative' }}
+      style={{
+        inlineSize: '100%',
+        blockSize: '100%',
+        minBlockSize: '420px',
+        position: 'relative',
+        backgroundColor: '#05070C',
+      }}
     >
       <Canvas
         dpr={adaptiveTier === 'Cinematic' ? [1, 2] : adaptiveTier === 'Balanced' ? [1, 1.5] : 1}
         frameloop={paused ? 'never' : 'always'}
-        camera={{ position: [0, 8.2, 15.2], fov: 40, near: 0.1, far: 80 }}
+        camera={{ position: [0, 10.0, 18.8], fov: 40, near: 0.1, far: 80 }}
         gl={{
+          alpha: false,
           antialias: adaptiveTier !== 'Performance',
+          powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
           outputColorSpace: THREE.SRGBColorSpace,
         }}
@@ -635,12 +676,54 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
       >
         <StageSceneContent
           {...props}
+          visibleLabels={visibleLabels}
+          labelDomMapRef={labelDomMapRef}
           qualityTier={adaptiveTier}
           onQualityDowngrade={() =>
             setAdaptiveTier((cur) => (cur === 'Cinematic' ? 'Balanced' : 'Performance'))
           }
         />
       </Canvas>
+
+      {/* Projected 2D label layer without nested React roots */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          overflow: 'hidden',
+          pointerEvents: 'none',
+        }}
+      >
+        {visibleLabels.map((n) => (
+          <div
+            key={`lbl-${n.id}`}
+            ref={(el) => {
+              if (el) labelDomMapRef.current.set(n.id, el);
+              else labelDomMapRef.current.delete(n.id);
+            }}
+            style={{
+              position: 'absolute',
+              left: '50%',
+              top: '50%',
+              transform: 'translate(-50%, -50%)',
+              backgroundColor: 'rgba(8, 11, 18, 0.82)',
+              border: `1px solid ${props.selectedNodeId === n.id ? '#36D9FF' : 'rgba(150,185,235,0.22)'}`,
+              borderRadius: '6px',
+              padding: '2px 7px',
+              color: '#F3F7FC',
+              fontFamily: 'var(--font-mono)',
+              fontSize: '10px',
+              whiteSpace: 'nowrap',
+              opacity: 0,
+              transition: 'border-color 150ms ease',
+            }}
+          >
+            {n.pathStepNumber ? `#${n.pathStepNumber} ` : ''}
+            {compactNodeLabel(n.label)}
+          </div>
+        ))}
+      </div>
     </div>
   );
 };

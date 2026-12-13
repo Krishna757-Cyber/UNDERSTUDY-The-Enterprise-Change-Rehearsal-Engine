@@ -1,3 +1,22 @@
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(150, 185, 235, 0.28) #080b12;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #080b12;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: rgba(150, 185, 235, 0.24);
+  border-radius: 999px;
+  border: 2px solid #080b12;
+}
 *,
 *::before,
 *::after {
