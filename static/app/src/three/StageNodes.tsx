@@ -26,13 +26,17 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
   onSelect,
 }) => {
   const groupRef = useRef<THREE.Group>(null);
+  const floatBodyRef = useRef<THREE.Group>(null);
   const spinARef = useRef<THREE.Mesh>(null);
   const spinBRef = useRef<THREE.Mesh>(null);
+  const spinCRef = useRef<THREE.Mesh>(null);
+  const sonarRef = useRef<THREE.Mesh>(null);
+  const beaconMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const ghostMatRef = useRef<THREE.ShaderMaterial>(null);
 
   const colorHex = stateColorHex(node.state);
   const baseOpacity = dimmed ? 0.24 : 1;
-  const emissiveBoost = selected || hovered ? 1.65 : node.state === 'HOLD' ? 1.1 : 0.78;
+  const emissiveBoost = selected || hovered ? 1.7 : node.state === 'HOLD' ? 1.15 : 0.8;
   const floorOffsetY = -node.position[1];
   const towerHeight = Math.max(0.34, Math.abs(floorOffsetY) + 0.04);
 
@@ -40,6 +44,13 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
     () => Math.atan2(-node.position[0], -node.position[2]),
     [node.position],
   );
+  const phaseOffset = useMemo(() => {
+    let h = 0;
+    for (let i = 0; i < node.id.length; i += 1) {
+      h = (h * 31 + node.id.charCodeAt(i)) % 628;
+    }
+    return h / 100;
+  }, [node.id]);
 
   const ghostUniforms = useMemo(
     () => ({
@@ -50,31 +61,98 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
   );
 
   useFrame(({ clock }, delta) => {
+    const t = clock.elapsedTime;
+    const clampedDelta = Math.min(0.05, delta);
+
     if (ghostMatRef.current?.uniforms.uTime) {
-      ghostMatRef.current.uniforms.uTime.value = clock.elapsedTime;
+      ghostMatRef.current.uniforms.uTime.value = t;
     }
+
+    if (groupRef.current) {
+      const targetScale = selected || hovered ? 1.12 : 1;
+      const curScale = groupRef.current.scale.x;
+      const nextScale = curScale + (targetScale - curScale) * 0.14;
+      groupRef.current.scale.setScalar(nextScale);
+
+      if (crackActive && node.state === 'HOLD') {
+        groupRef.current.position.y = node.position[1] + Math.sin(t * 19) * 0.028;
+      } else {
+        groupRef.current.position.y = node.position[1];
+      }
+    }
+
     if (node.kind === 'CORE') {
+      if (floatBodyRef.current) {
+        floatBodyRef.current.position.y = Math.sin(t * 1.45) * 0.05;
+      }
       if (spinARef.current) {
-        spinARef.current.rotation.z += delta * 0.48;
-        spinARef.current.rotation.x += delta * 0.18;
+        spinARef.current.rotation.z += clampedDelta * 0.52;
+        spinARef.current.rotation.x += clampedDelta * 0.22;
       }
       if (spinBRef.current) {
-        spinBRef.current.rotation.z -= delta * 0.34;
-        spinBRef.current.rotation.y += delta * 0.25;
+        spinBRef.current.rotation.z -= clampedDelta * 0.36;
+        spinBRef.current.rotation.y += clampedDelta * 0.28;
       }
-    } else if (node.kind === 'CLAIM' || node.kind === 'GHOST') {
+      if (spinCRef.current) {
+        spinCRef.current.rotation.y += clampedDelta * 0.44;
+      }
+      if (sonarRef.current) {
+        const u = (t * 0.45) % 1;
+        sonarRef.current.position.y = -0.44 + u * 0.82;
+        const sc = 1.0 - u * 0.35;
+        sonarRef.current.scale.set(sc, sc, 1);
+      }
+      if (beaconMatRef.current) {
+        beaconMatRef.current.emissiveIntensity = emissiveBoost * (1.1 + 0.22 * Math.sin(t * 2.1));
+      }
+    } else if (node.kind === 'CLAIM') {
+      if (floatBodyRef.current) {
+        floatBodyRef.current.position.y = Math.sin(t * 1.5 + phaseOffset) * 0.055;
+      }
       if (spinARef.current) {
-        spinARef.current.rotation.y += delta * (node.kind === 'GHOST' ? 0.65 : 0.32);
+        spinARef.current.rotation.y += clampedDelta * 0.42;
       }
-      if (node.kind === 'GHOST' && spinBRef.current) {
-        const s = 1 + Math.sin(clock.elapsedTime * 3.77) * 0.08;
+      if (spinBRef.current) {
+        spinBRef.current.rotation.z -= clampedDelta * 0.3;
+      }
+    } else if (node.kind === 'PAGE') {
+      if (floatBodyRef.current) {
+        floatBodyRef.current.position.y = Math.sin(t * 1.15 + phaseOffset) * 0.03;
+      }
+    } else if (node.kind === 'PERSON') {
+      if (floatBodyRef.current) {
+        floatBodyRef.current.position.y = Math.sin(t * 1.35 + phaseOffset) * 0.038;
+      }
+      if (spinARef.current) {
+        spinARef.current.rotation.z += clampedDelta * 0.55;
+      }
+    } else if (node.kind === 'WORK_ITEM') {
+      if (beaconMatRef.current) {
+        const wave = 0.72 + 0.28 * Math.sin(t * 2.2 - facingYaw * 2.0);
+        beaconMatRef.current.emissiveIntensity = emissiveBoost * wave;
+      }
+    } else if (node.kind === 'AUDIENCE_SEAT') {
+      if (spinARef.current) {
+        spinARef.current.position.y = 0.52 + Math.sin(t * 2.4 + phaseOffset) * 0.045;
+        spinARef.current.rotation.z += clampedDelta * 0.85;
+      }
+    } else if (node.kind === 'GHOST') {
+      if (floatBodyRef.current) {
+        floatBodyRef.current.position.y = Math.sin(t * 1.8 + phaseOffset) * 0.06;
+      }
+      if (spinARef.current) {
+        spinARef.current.rotation.y += clampedDelta * 0.72;
+        spinARef.current.rotation.x += clampedDelta * 0.18;
+      }
+      if (spinBRef.current) {
+        const s = 1 + Math.sin(t * 3.77) * 0.09;
         spinBRef.current.scale.set(s, s, s);
       }
-    }
-    if (crackActive && node.state === 'HOLD' && groupRef.current) {
-      groupRef.current.position.y = node.position[1] + Math.sin(clock.elapsedTime * 19) * 0.025;
-    } else if (groupRef.current) {
-      groupRef.current.position.y = node.position[1];
+      if (sonarRef.current) {
+        const u = (t * 0.6 + phaseOffset * 0.1) % 1;
+        const ringScale = 0.7 + u * 1.15;
+        sonarRef.current.scale.set(ringScale, ringScale, 1);
+      }
     }
   });
 
@@ -100,21 +178,21 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
           rotation={[Math.PI / 2, 0, 0]}
           position={[0, node.kind === 'AUDIENCE_SEAT' ? -0.18 : 0, 0]}
         >
-          <torusGeometry args={[node.kind === 'CORE' ? 1.18 : 0.64, 0.024, 10, 44]} />
+          <torusGeometry args={[node.kind === 'CORE' ? 1.2 : 0.66, 0.025, 10, 44]} />
           <meshStandardMaterial
             color="#36D9FF"
             emissive="#36D9FF"
-            emissiveIntensity={selected ? 1.95 : 1.1}
+            emissiveIntensity={selected ? 1.95 : 1.15}
             transparent
             opacity={baseOpacity}
           />
         </mesh>
       )}
 
-      {/* CORE: Sculpted energy prism + vertical light stem onto Dais + counter-rotating chrome/cyan gimbals */}
+      {/* CORE: Sculpted kinetic astrolabe core + 3 counter-rotating gimbals + rising field ring */}
       {node.kind === 'CORE' && (
         <group>
-          <mesh position={[0, -0.34, 0]}>
+          <mesh position={[0, -0.34, 0]} castShadow>
             <cylinderGeometry args={[0.045, 0.085, 0.46, 16]} />
             <meshStandardMaterial
               color="#22324F"
@@ -124,42 +202,61 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
               roughness={0.2}
             />
           </mesh>
-          <mesh>
-            <icosahedronGeometry args={[0.48, 0]} />
-            <meshStandardMaterial
-              color={colorHex}
-              emissive={colorHex}
-              emissiveIntensity={emissiveBoost * 1.22}
-              roughness={0.18}
-              metalness={0.58}
-              transparent={dimmed}
-              opacity={baseOpacity}
-            />
+          <mesh ref={sonarRef} rotation={[Math.PI / 2, 0, 0]} position={[0, -0.2, 0]}>
+            <torusGeometry args={[0.42, 0.012, 8, 40]} />
+            <meshBasicMaterial color="#36D9FF" transparent opacity={0.45 * baseOpacity} />
           </mesh>
-          <mesh ref={spinARef} rotation={[0.45, 0.2, 0]}>
-            <torusGeometry args={[0.76, 0.024, 10, 48]} />
-            <meshStandardMaterial
-              color="#8BB8EB"
-              emissive={colorHex}
-              emissiveIntensity={0.38}
-              metalness={0.92}
-              roughness={0.18}
-            />
-          </mesh>
-          <mesh ref={spinBRef} rotation={[-0.65, 0.4, 0.3]}>
-            <torusGeometry args={[0.95, 0.017, 8, 56]} />
-            <meshStandardMaterial
-              color="#36D9FF"
-              emissive="#36D9FF"
-              emissiveIntensity={0.52}
-              metalness={0.9}
-              roughness={0.18}
-            />
-          </mesh>
+          <group ref={floatBodyRef}>
+            <mesh castShadow>
+              <icosahedronGeometry args={[0.48, 0]} />
+              <meshPhysicalMaterial
+                ref={beaconMatRef}
+                color={colorHex}
+                emissive={colorHex}
+                emissiveIntensity={emissiveBoost * 1.18}
+                roughness={0.14}
+                metalness={0.45}
+                clearcoat={0.85}
+                clearcoatRoughness={0.12}
+                transparent={dimmed}
+                opacity={baseOpacity}
+              />
+            </mesh>
+            <mesh ref={spinARef} rotation={[0.45, 0.2, 0]}>
+              <torusGeometry args={[0.76, 0.024, 10, 48]} />
+              <meshStandardMaterial
+                color="#8BB8EB"
+                emissive={colorHex}
+                emissiveIntensity={0.38}
+                metalness={0.92}
+                roughness={0.16}
+              />
+            </mesh>
+            <mesh ref={spinBRef} rotation={[-0.65, 0.4, 0.3]}>
+              <torusGeometry args={[0.94, 0.017, 8, 56]} />
+              <meshStandardMaterial
+                color="#36D9FF"
+                emissive="#36D9FF"
+                emissiveIntensity={0.55}
+                metalness={0.9}
+                roughness={0.16}
+              />
+            </mesh>
+            <mesh ref={spinCRef} rotation={[Math.PI * 0.48, 0.15, 0]}>
+              <torusGeometry args={[1.08, 0.012, 8, 60]} />
+              <meshStandardMaterial
+                color="#A6C4EB"
+                emissive={colorHex}
+                emissiveIntensity={0.25}
+                metalness={0.92}
+                roughness={0.2}
+              />
+            </mesh>
+          </group>
         </group>
       )}
 
-      {/* CLAIM: Crystal octahedron + chamfered chrome orbital frame + grounded floor collar */}
+      {/* CLAIM: Hovering diamond crystal + counter-rotating chrome bezel + deck contact ring */}
       {node.kind === 'CLAIM' && (
         <group>
           <mesh position={[0, floorOffsetY * 0.5, 0]}>
@@ -184,40 +281,46 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
               opacity={baseOpacity}
             />
           </mesh>
-          <mesh ref={spinARef}>
-            <octahedronGeometry args={[0.27, 0]} />
-            <meshStandardMaterial
-              color={colorHex}
-              emissive={colorHex}
-              emissiveIntensity={emissiveBoost}
-              roughness={0.18}
-              metalness={0.52}
-              transparent={dimmed}
-              opacity={baseOpacity}
-            />
-          </mesh>
-          <mesh rotation={[Math.PI * 0.38, 0.25, 0]}>
-            <torusGeometry args={[0.39, 0.017, 8, 32]} />
-            <meshStandardMaterial
-              color="#9AB6DC"
-              emissive={colorHex}
-              emissiveIntensity={0.32}
-              metalness={0.9}
-              roughness={0.18}
-            />
-          </mesh>
+          <group ref={floatBodyRef}>
+            <mesh ref={spinARef} castShadow>
+              <octahedronGeometry args={[0.27, 0]} />
+              <meshPhysicalMaterial
+                color={colorHex}
+                emissive={colorHex}
+                emissiveIntensity={emissiveBoost}
+                roughness={0.14}
+                metalness={0.48}
+                clearcoat={0.9}
+                clearcoatRoughness={0.12}
+                transparent={dimmed}
+                opacity={baseOpacity}
+              />
+            </mesh>
+            <mesh ref={spinBRef} rotation={[Math.PI * 0.38, 0.25, 0]}>
+              <torusGeometry args={[0.39, 0.017, 8, 32]} />
+              <meshStandardMaterial
+                color="#9AB6DC"
+                emissive={colorHex}
+                emissiveIntensity={0.32}
+                metalness={0.92}
+                roughness={0.16}
+              />
+            </mesh>
+          </group>
         </group>
       )}
 
-      {/* WORK_ITEM: Chamfered dark telemetry tower with recessed glowing stage-facing seam */}
+      {/* WORK_ITEM: Chamfered dark telemetry tower with sequenced pulsing seam */}
       {node.kind === 'WORK_ITEM' && (
         <group rotation={[0, facingYaw, 0]}>
-          <mesh position={[0, floorOffsetY * 0.5 - 0.03, 0]}>
+          <mesh position={[0, floorOffsetY * 0.5 - 0.03, 0]} castShadow receiveShadow>
             <boxGeometry args={[0.22, towerHeight, 0.22]} />
-            <meshStandardMaterial
+            <meshPhysicalMaterial
               color="#121D32"
               metalness={0.84}
-              roughness={0.26}
+              roughness={0.24}
+              clearcoat={0.45}
+              clearcoatRoughness={0.22}
               transparent={dimmed}
               opacity={baseOpacity}
             />
@@ -225,21 +328,22 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
           <mesh position={[0, floorOffsetY * 0.5 - 0.02, 0.114]}>
             <boxGeometry args={[0.045, towerHeight * 0.72, 0.015]} />
             <meshStandardMaterial
+              ref={beaconMatRef}
               color={colorHex}
               emissive={colorHex}
-              emissiveIntensity={emissiveBoost * 0.82}
+              emissiveIntensity={emissiveBoost * 0.85}
               roughness={0.2}
               transparent={dimmed}
               opacity={baseOpacity}
             />
           </mesh>
-          <mesh position={[0, 0.03, 0]}>
+          <mesh position={[0, 0.03, 0]} castShadow>
             <boxGeometry args={[0.28, 0.07, 0.28]} />
             <meshStandardMaterial
               color={colorHex}
               emissive={colorHex}
               emissiveIntensity={emissiveBoost * 0.92}
-              roughness={0.22}
+              roughness={0.2}
               metalness={0.55}
               transparent={dimmed}
               opacity={baseOpacity}
@@ -248,7 +352,7 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
         </group>
       )}
 
-      {/* PAGE: Confluence glass-slate lectern with brushed aluminum side stanchions + header glow */}
+      {/* PAGE: Floating Confluence clearcoat glass holo-lectern over pedestal projector */}
       {node.kind === 'PAGE' && (
         <group rotation={[0, facingYaw, 0]}>
           <mesh position={[0, floorOffsetY * 0.5, 0]}>
@@ -261,7 +365,7 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
               opacity={baseOpacity * 0.85}
             />
           </mesh>
-          <mesh position={[0, floorOffsetY + 0.02, 0]}>
+          <mesh position={[0, floorOffsetY + 0.02, 0]} receiveShadow>
             <cylinderGeometry args={[0.17, 0.21, 0.04, 16]} />
             <meshStandardMaterial
               color="#142138"
@@ -271,39 +375,43 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
               opacity={baseOpacity}
             />
           </mesh>
-          <mesh>
-            <boxGeometry args={[0.42, 0.54, 0.04]} />
-            <meshStandardMaterial
-              color="#142238"
-              emissive={colorHex}
-              emissiveIntensity={emissiveBoost * 0.34}
-              roughness={0.22}
-              metalness={0.7}
-              transparent={dimmed}
-              opacity={baseOpacity}
-            />
-          </mesh>
-          <mesh position={[-0.22, 0, 0]}>
-            <boxGeometry args={[0.03, 0.56, 0.055]} />
-            <meshStandardMaterial color="#4D6891" metalness={0.9} roughness={0.2} />
-          </mesh>
-          <mesh position={[0.22, 0, 0]}>
-            <boxGeometry args={[0.03, 0.56, 0.055]} />
-            <meshStandardMaterial color="#4D6891" metalness={0.9} roughness={0.2} />
-          </mesh>
-          <mesh position={[0, 0.24, 0.024]}>
-            <boxGeometry args={[0.38, 0.048, 0.015]} />
-            <meshStandardMaterial
-              color={colorHex}
-              emissive={colorHex}
-              emissiveIntensity={emissiveBoost}
-              roughness={0.18}
-            />
-          </mesh>
+          <group ref={floatBodyRef}>
+            <mesh castShadow>
+              <boxGeometry args={[0.42, 0.54, 0.04]} />
+              <meshPhysicalMaterial
+                color="#142238"
+                emissive={colorHex}
+                emissiveIntensity={emissiveBoost * 0.36}
+                roughness={0.14}
+                metalness={0.55}
+                clearcoat={0.95}
+                clearcoatRoughness={0.1}
+                transparent={dimmed}
+                opacity={baseOpacity}
+              />
+            </mesh>
+            <mesh position={[-0.22, 0, 0]}>
+              <boxGeometry args={[0.03, 0.56, 0.055]} />
+              <meshStandardMaterial color="#4D6891" metalness={0.92} roughness={0.18} />
+            </mesh>
+            <mesh position={[0.22, 0, 0]}>
+              <boxGeometry args={[0.03, 0.56, 0.055]} />
+              <meshStandardMaterial color="#4D6891" metalness={0.92} roughness={0.18} />
+            </mesh>
+            <mesh position={[0, 0.24, 0.024]}>
+              <boxGeometry args={[0.38, 0.048, 0.015]} />
+              <meshStandardMaterial
+                color={colorHex}
+                emissive={colorHex}
+                emissiveIntensity={emissiveBoost}
+                roughness={0.18}
+              />
+            </mesh>
+          </group>
         </group>
       )}
 
-      {/* PERSON: Wing stepped plinth + chrome neck + lustrous specular sphere + gyro ring */}
+      {/* PERSON: Wing pedestal + hovering specular sphere + rotating gyroscope halo */}
       {node.kind === 'PERSON' && (
         <group>
           <mesh position={[0, floorOffsetY * 0.5, 0]}>
@@ -326,29 +434,33 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
               opacity={baseOpacity}
             />
           </mesh>
-          <mesh>
-            <sphereGeometry args={[0.22, 22, 22]} />
-            <meshStandardMaterial
-              color={colorHex}
-              emissive={colorHex}
-              emissiveIntensity={emissiveBoost * 0.78}
-              roughness={0.16}
-              metalness={0.68}
-              transparent={dimmed}
-              opacity={baseOpacity}
-            />
-          </mesh>
-          <mesh rotation={[Math.PI * 0.42, 0, 0]}>
-            <torusGeometry args={[0.32, 0.015, 8, 32]} />
-            <meshStandardMaterial color="#8FB0DB" metalness={0.9} roughness={0.18} />
-          </mesh>
+          <group ref={floatBodyRef}>
+            <mesh castShadow>
+              <sphereGeometry args={[0.22, 22, 22]} />
+              <meshPhysicalMaterial
+                color={colorHex}
+                emissive={colorHex}
+                emissiveIntensity={emissiveBoost * 0.78}
+                roughness={0.14}
+                metalness={0.62}
+                clearcoat={0.85}
+                clearcoatRoughness={0.12}
+                transparent={dimmed}
+                opacity={baseOpacity}
+              />
+            </mesh>
+            <mesh ref={spinARef} rotation={[Math.PI * 0.42, 0, 0]}>
+              <torusGeometry args={[0.33, 0.015, 8, 32]} />
+              <meshStandardMaterial color="#8FB0DB" metalness={0.92} roughness={0.16} />
+            </mesh>
+          </group>
         </group>
       )}
 
-      {/* AUDIENCE_SEAT: Sculpted curved theatre loge booth with rear backrest arc + deck glow */}
+      {/* AUDIENCE_SEAT: Sculpted curved theatre loge booth + animated HOLD warning halo */}
       {node.kind === 'AUDIENCE_SEAT' && (
         <group position={[0, -0.22, 0]} rotation={[0, facingYaw, 0]}>
-          <mesh position={[0, 0, 0]}>
+          <mesh position={[0, 0, 0]} castShadow receiveShadow>
             <cylinderGeometry args={[0.48, 0.56, 0.13, 30]} />
             <meshStandardMaterial
               color="#141F34"
@@ -358,14 +470,16 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
               opacity={baseOpacity}
             />
           </mesh>
-          <mesh position={[0, 0.1, 0]}>
+          <mesh position={[0, 0.1, 0]} castShadow>
             <cylinderGeometry args={[0.36, 0.42, 0.09, 26]} />
-            <meshStandardMaterial
+            <meshPhysicalMaterial
               color={colorHex}
               emissive={colorHex}
-              emissiveIntensity={emissiveBoost * 0.58}
-              roughness={node.state === 'PASS' ? 0.2 : 0.44}
+              emissiveIntensity={emissiveBoost * 0.6}
+              roughness={node.state === 'PASS' ? 0.18 : 0.38}
               metalness={0.5}
+              clearcoat={0.7}
+              clearcoatRoughness={0.15}
               transparent={node.state === 'INSUFFICIENT' || dimmed}
               opacity={node.state === 'INSUFFICIENT' ? 0.5 * baseOpacity : baseOpacity}
             />
@@ -380,8 +494,7 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
               roughness={0.22}
             />
           </mesh>
-          {/* Curved rear acoustic visor backrest cradling the loge from upstage */}
-          <mesh rotation={[Math.PI / 2, 0, -Math.PI * 0.89]} position={[0, 0.22, 0]}>
+          <mesh rotation={[Math.PI / 2, 0, -Math.PI * 0.89]} position={[0, 0.22, 0]} castShadow>
             <torusGeometry args={[0.47, 0.046, 8, 24, Math.PI * 0.78]} />
             <meshStandardMaterial
               color="#223352"
@@ -392,41 +505,47 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
             />
           </mesh>
           {node.state === 'HOLD' && (
-            <mesh position={[0, 0.5, 0]} rotation={[0.22, 0, 0]}>
+            <mesh ref={spinARef} position={[0, 0.52, 0]} rotation={[0.22, 0, 0]}>
               <torusGeometry args={[0.33, 0.024, 10, 32]} />
-              <meshStandardMaterial color="#FF5364" emissive="#FF5364" emissiveIntensity={1.75} />
+              <meshStandardMaterial color="#FF5364" emissive="#FF5364" emissiveIntensity={1.8} />
             </mesh>
           )}
         </group>
       )}
 
-      {/* GHOST: Holographic wireframe crystal + scan ring + deck sonar beacon */}
+      {/* GHOST: Hovering wireframe holographic crystal + expanding deck sonar ripple */}
       {node.kind === 'GHOST' && (
         <group>
           <mesh position={[0, floorOffsetY * 0.5, 0]}>
             <cylinderGeometry args={[0.008, 0.012, Math.abs(floorOffsetY), 6]} />
             <meshBasicMaterial color="#9FB4D9" transparent opacity={0.24 * baseOpacity} />
           </mesh>
-          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, floorOffsetY + 0.02, 0]}>
-            <torusGeometry args={[0.38, 0.014, 8, 32]} />
+          <mesh
+            ref={sonarRef}
+            rotation={[Math.PI / 2, 0, 0]}
+            position={[0, floorOffsetY + 0.02, 0]}
+          >
+            <torusGeometry args={[0.34, 0.014, 8, 32]} />
             <meshBasicMaterial color="#9FB4D9" transparent opacity={0.38 * baseOpacity} />
           </mesh>
-          <mesh ref={spinARef}>
-            <octahedronGeometry args={[0.31, 0]} />
-            <shaderMaterial
-              ref={ghostMatRef}
-              vertexShader={GHOST_SCANLINE_VERTEX}
-              fragmentShader={GHOST_SCANLINE_FRAGMENT}
-              uniforms={ghostUniforms}
-              transparent
-              depthWrite={false}
-              wireframe
-            />
-          </mesh>
-          <mesh ref={spinBRef} rotation={[Math.PI * 0.45, 0, 0]}>
-            <torusGeometry args={[0.44, 0.013, 8, 32]} />
-            <meshBasicMaterial color="#9FB4D9" transparent opacity={0.46 * baseOpacity} />
-          </mesh>
+          <group ref={floatBodyRef}>
+            <mesh ref={spinARef}>
+              <octahedronGeometry args={[0.31, 0]} />
+              <shaderMaterial
+                ref={ghostMatRef}
+                vertexShader={GHOST_SCANLINE_VERTEX}
+                fragmentShader={GHOST_SCANLINE_FRAGMENT}
+                uniforms={ghostUniforms}
+                transparent
+                depthWrite={false}
+                wireframe
+              />
+            </mesh>
+            <mesh ref={spinBRef} rotation={[Math.PI * 0.45, 0, 0]}>
+              <torusGeometry args={[0.44, 0.013, 8, 32]} />
+              <meshBasicMaterial color="#9FB4D9" transparent opacity={0.46 * baseOpacity} />
+            </mesh>
+          </group>
         </group>
       )}
     </group>

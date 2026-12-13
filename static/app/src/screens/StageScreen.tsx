@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useMemo, useRef, useState } from 'react';
-import { Camera, Eye, Layers, RotateCw, Route as RouteIcon, Search } from 'lucide-react';
+import { Camera, Eye, Layers, RotateCw, Route as RouteIcon, Search, Sparkles } from 'lucide-react';
 import { callResolver } from '../api/bridgeClient';
 import { useAppStore } from '../state/useAppStore';
 import {
@@ -269,6 +269,15 @@ export const StageScreen: React.FC = () => {
                 >
                   <RotateCw size={11} aria-hidden="true" />
                   Orbit
+                </button>
+                <button
+                  type="button"
+                  className={`stage-hud-btn ${transitionCue === 'SWEEP' ? 'is-active' : ''}`}
+                  onClick={() => setTransitionCue(transitionCue === 'SWEEP' ? 'NONE' : 'SWEEP')}
+                  aria-pressed={transitionCue === 'SWEEP'}
+                >
+                  <Sparkles size={11} aria-hidden="true" />
+                  Sweep
                 </button>
               </div>
 

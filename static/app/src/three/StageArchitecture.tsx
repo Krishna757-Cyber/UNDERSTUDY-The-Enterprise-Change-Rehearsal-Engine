@@ -78,7 +78,7 @@ const BackstageStudioEnv: React.FC = () => {
 
     const rt = pmrem.fromScene(envScene, 0.04);
     scene.environment = rt.texture;
-    scene.environmentIntensity = 0.88;
+    scene.environmentIntensity = 0.9;
 
     return () => {
       scene.environment = null;
@@ -168,6 +168,7 @@ export const EdgeLightPulses: React.FC<{
   lightsUpBoost: number;
 }> = ({ edges, nodeMap, accentHex, lightsUpBoost }) => {
   const pointsRef = useRef<THREE.Points>(null);
+  const trailLen = 3;
 
   const pairs = useMemo(() => {
     const list: { from: [number, number, number]; to: [number, number, number] }[] = [];
@@ -178,12 +179,13 @@ export const EdgeLightPulses: React.FC<{
         list.push({ from: a.position, to: b.position });
       }
     }
-    return list.slice(0, 72);
+    return list.slice(0, 68);
   }, [edges, nodeMap]);
 
   const geometry = useMemo(() => {
     const geo = new THREE.BufferGeometry();
-    const positions = new Float32Array(Math.max(1, pairs.length) * 3);
+    const total = Math.max(1, pairs.length) * trailLen;
+    const positions = new Float32Array(total * 3);
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     return geo;
   }, [pairs.length]);
@@ -193,22 +195,24 @@ export const EdgeLightPulses: React.FC<{
   useFrame(({ clock }) => {
     if (!pointsRef.current || pairs.length === 0) return;
     const posAttr = geometry.getAttribute('position') as THREE.BufferAttribute;
-    const tBase = clock.elapsedTime * (0.36 + lightsUpBoost * 0.72);
+    const tBase = clock.elapsedTime * (0.38 + lightsUpBoost * 0.78);
     for (let i = 0; i < pairs.length; i += 1) {
       const pair = pairs[i];
       if (!pair) continue;
-      const u = (tBase + i * 0.13) % 1;
-      const inv = 1 - u;
       const mx = (pair.from[0] + pair.to[0]) * 0.5;
       const mz = (pair.from[2] + pair.to[2]) * 0.5;
       const span = Math.hypot(pair.to[0] - pair.from[0], pair.to[2] - pair.from[2]);
       const my = Math.max(pair.from[1], pair.to[1]) + Math.min(1.18, span * 0.14);
-      posAttr.setXYZ(
-        i,
-        inv * inv * pair.from[0] + 2 * inv * u * mx + u * u * pair.to[0],
-        inv * inv * pair.from[1] + 2 * inv * u * my + u * u * pair.to[1],
-        inv * inv * pair.from[2] + 2 * inv * u * mz + u * u * pair.to[2],
-      );
+      for (let k = 0; k < trailLen; k += 1) {
+        const u = (tBase + i * 0.13 - k * 0.028 + 10) % 1;
+        const inv = 1 - u;
+        posAttr.setXYZ(
+          i * trailLen + k,
+          inv * inv * pair.from[0] + 2 * inv * u * mx + u * u * pair.to[0],
+          inv * inv * pair.from[1] + 2 * inv * u * my + u * u * pair.to[1],
+          inv * inv * pair.from[2] + 2 * inv * u * mz + u * u * pair.to[2],
+        );
+      }
     }
     posAttr.needsUpdate = true;
   });
@@ -219,10 +223,10 @@ export const EdgeLightPulses: React.FC<{
     <points ref={pointsRef} geometry={geometry}>
       <pointsMaterial
         color={accentHex}
-        size={0.14}
+        size={0.13}
         sizeAttenuation
         transparent
-        opacity={0.88}
+        opacity={0.85}
         depthWrite={false}
         blending={THREE.AdditiveBlending}
       />
@@ -299,6 +303,9 @@ interface SpotConeFixtureProps {
   renderCone: boolean;
   shroudGeo: THREE.LatheGeometry;
   coneSegs: number;
+  motorizedSweep?: boolean;
+  sweepActive?: boolean;
+  driftPhase?: number;
 }
 
 const SpotFixtureWithBeam: React.FC<SpotConeFixtureProps> = ({
@@ -311,20 +318,17 @@ const SpotFixtureWithBeam: React.FC<SpotConeFixtureProps> = ({
   renderCone,
   shroudGeo,
   coneSegs,
+  motorizedSweep = false,
+  sweepActive = false,
+  driftPhase = 0,
 }) => {
   const matRef = useRef<THREE.ShaderMaterial>(null);
-
-  const { quaternion, beamCenter } = useMemo(() => {
-    const start = new THREE.Vector3(...position);
-    const end = new THREE.Vector3(...targetPos);
-    const dir = new THREE.Vector3().subVectors(end, start).normalize();
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir);
-    const center = start.clone().addScaledVector(dir, beamLength * 0.5);
-    return {
-      quaternion: q,
-      beamCenter: [center.x, center.y, center.z] as [number, number, number],
-    };
-  }, [position, targetPos, beamLength]);
+  const yokeRef = useRef<THREE.Group>(null);
+  const startVec = useMemo(() => new THREE.Vector3(...position), [position]);
+  const aimVec = useMemo(() => new THREE.Vector3(...targetPos), [targetPos]);
+  const dirVec = useMemo(() => new THREE.Vector3(), []);
+  const downVec = useMemo(() => new THREE.Vector3(0, -1, 0), []);
+  const tmpQuat = useMemo(() => new THREE.Quaternion(), []);
 
   const uniforms = useMemo(
     () => ({
@@ -336,41 +340,60 @@ const SpotFixtureWithBeam: React.FC<SpotConeFixtureProps> = ({
   );
 
   useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
     if (matRef.current) {
       matRef.current.uniforms.uColor?.value.set(colorHex);
       if (matRef.current.uniforms.uIntensity) {
         matRef.current.uniforms.uIntensity.value = intensity;
       }
       if (matRef.current.uniforms.uTime) {
-        matRef.current.uniforms.uTime.value = clock.elapsedTime;
+        matRef.current.uniforms.uTime.value = t;
       }
+    }
+    if (yokeRef.current) {
+      if (motorizedSweep && sweepActive) {
+        aimVec.set(Math.sin(t * 2.2) * 6.8, 0.55, 4.2 + Math.cos(t * 1.4) * 2.6);
+      } else {
+        aimVec.set(
+          targetPos[0] + Math.sin(t * 0.45 + driftPhase) * 0.55,
+          targetPos[1],
+          targetPos[2] + Math.cos(t * 0.38 + driftPhase) * 0.45,
+        );
+      }
+      dirVec.subVectors(aimVec, startVec).normalize();
+      tmpQuat.setFromUnitVectors(downVec, dirVec);
+      yokeRef.current.quaternion.slerp(tmpQuat, 0.12);
     }
   });
 
   return (
-    <group>
-      {/* Lathe-turned Fresnel Par-Can housing + clamp yoke mounted to truss */}
-      <group position={position} quaternion={quaternion}>
-        <mesh position={[0, 0.34, 0]}>
-          <cylinderGeometry args={[0.04, 0.04, 0.16, 10]} />
-          <meshStandardMaterial color="#3A5075" metalness={0.88} roughness={0.22} />
-        </mesh>
-        <mesh geometry={shroudGeo}>
-          <meshStandardMaterial color="#1C2940" metalness={0.88} roughness={0.24} />
-        </mesh>
-        <mesh position={[0, -0.095, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[0.155, 18]} />
-          <meshStandardMaterial
-            color={colorHex}
-            emissive={colorHex}
-            emissiveIntensity={1.65}
-            roughness={0.18}
-          />
-        </mesh>
-      </group>
+    <group position={position} ref={yokeRef}>
+      {/* Lathe-turned Fresnel Par-Can housing + clamp yoke pivoted on truss */}
+      <mesh position={[0, 0.34, 0]}>
+        <cylinderGeometry args={[0.04, 0.04, 0.16, 10]} />
+        <meshStandardMaterial color="#3A5075" metalness={0.88} roughness={0.22} />
+      </mesh>
+      <mesh geometry={shroudGeo}>
+        <meshPhysicalMaterial
+          color="#1C2940"
+          metalness={0.86}
+          roughness={0.22}
+          clearcoat={0.5}
+          clearcoatRoughness={0.2}
+        />
+      </mesh>
+      <mesh position={[0, -0.095, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.155, 18]} />
+        <meshStandardMaterial
+          color={colorHex}
+          emissive={colorHex}
+          emissiveIntensity={1.65}
+          roughness={0.18}
+        />
+      </mesh>
 
       {renderCone && (
-        <mesh position={beamCenter} quaternion={quaternion}>
+        <mesh position={[0, -beamLength * 0.5, 0]}>
           <coneGeometry args={[beamRadius, beamLength, coneSegs, 1, true]} />
           <shaderMaterial
             ref={matRef}
@@ -409,8 +432,6 @@ export const StageArchitecture: React.FC<{
 }) => {
   const floorMatRef = useRef<THREE.ShaderMaterial>(null);
   const hazeMatRef = useRef<THREE.ShaderMaterial>(null);
-  const sweepAngleRef = useRef(0);
-  const [sweepTarget, setSweepTarget] = React.useState<[number, number, number]>([0, 0.85, 0]);
 
   const daisSegs = lodSegments(qualityTier, 56);
   const trussSegs = lodSegments(qualityTier, 84);
@@ -458,7 +479,7 @@ export const StageArchitecture: React.FC<{
     });
   }, []);
 
-  useFrame(({ clock }, delta) => {
+  useFrame(({ clock }) => {
     const u = floorMatRef.current?.uniforms;
     if (u) {
       if (u.uTime) u.uTime.value = clock.elapsedTime;
@@ -472,14 +493,6 @@ export const StageArchitecture: React.FC<{
       if (hu.uTime) hu.uTime.value = clock.elapsedTime;
       hu.uColor?.value.set(gradeRef.current.accentColor);
     }
-    if (sweepActive) {
-      sweepAngleRef.current += delta * 2.1;
-      setSweepTarget([
-        Math.sin(sweepAngleRef.current) * 6.5,
-        0.55,
-        4.8 + Math.cos(sweepAngleRef.current * 0.7) * 2.2,
-      ]);
-    }
   });
 
   return (
@@ -487,7 +500,7 @@ export const StageArchitecture: React.FC<{
       <BackstageStudioEnv />
 
       {/* Procedural linear-obsidian backstage deck with concentric cue rings */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
         <circleGeometry args={[16.6, daisSegs + 24]} />
         <shaderMaterial
           ref={floorMatRef}
@@ -495,6 +508,12 @@ export const StageArchitecture: React.FC<{
           fragmentShader={STAGE_FLOOR_FRAGMENT}
           uniforms={floorUniforms}
         />
+      </mesh>
+
+      {/* Real directional cast-shadow receiver overlay */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.012, 0]} receiveShadow>
+        <circleGeometry args={[12.5, daisSegs]} />
+        <shadowMaterial transparent opacity={0.44} />
       </mesh>
 
       {/* Low-lying stage haze aura around central Dais */}
@@ -513,7 +532,7 @@ export const StageArchitecture: React.FC<{
 
       {/* Three-tier stepped gunmetal & brushed-metal Center Dais with beveled octagonal crown */}
       <group position={[0, 0, 0]}>
-        <mesh position={[0, 0.05, 0]} receiveShadow>
+        <mesh position={[0, 0.05, 0]} receiveShadow castShadow>
           <cylinderGeometry args={[1.98, 2.14, 0.14, daisSegs]} />
           <meshStandardMaterial
             color="#0C1322"
@@ -524,7 +543,7 @@ export const StageArchitecture: React.FC<{
             bumpScale={0.008}
           />
         </mesh>
-        <mesh position={[0, 0.19, 0]} receiveShadow>
+        <mesh position={[0, 0.19, 0]} receiveShadow castShadow>
           <cylinderGeometry args={[1.46, 1.6, 0.14, daisSegs]} />
           <meshStandardMaterial
             color="#121C30"
@@ -533,21 +552,22 @@ export const StageArchitecture: React.FC<{
             roughnessMap={metalTex}
           />
         </mesh>
-        <mesh position={[0, 0.31, 0]} receiveShadow>
+        <mesh position={[0, 0.31, 0]} receiveShadow castShadow>
           <cylinderGeometry args={[0.94, 1.06, 0.12, daisSegs]} />
           <meshStandardMaterial color="#182740" metalness={0.9} roughness={0.18} />
         </mesh>
-        <mesh position={[0, 0.395, 0]} geometry={crownGeo}>
-          <meshStandardMaterial
+        <mesh position={[0, 0.395, 0]} geometry={crownGeo} castShadow receiveShadow>
+          <meshPhysicalMaterial
             color="#293C5C"
             metalness={0.92}
-            roughness={0.2}
+            roughness={0.18}
+            clearcoat={0.6}
+            clearcoatRoughness={0.16}
             bumpMap={metalTex}
             bumpScale={0.006}
           />
         </mesh>
         <DaisCleatsRing metalTex={metalTex} />
-        {/* Verdict emissive perimeter rail */}
         <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.27, 0]}>
           <torusGeometry args={[1.53, 0.025, 12, daisSegs + 16]} />
           <meshStandardMaterial
@@ -570,11 +590,11 @@ export const StageArchitecture: React.FC<{
 
       {/* Front-House Audience Riser Arcs (r = 8.95..10.05 spanning 0.12pi..0.88pi) */}
       <group>
-        <mesh rotation={[Math.PI / 2, 0, Math.PI * 0.12]} position={[0, 0.03, 0]}>
+        <mesh rotation={[Math.PI / 2, 0, Math.PI * 0.12]} position={[0, 0.03, 0]} receiveShadow>
           <torusGeometry args={[8.95, 0.05, 8, daisSegs, Math.PI * 0.76]} />
           <meshStandardMaterial color="#233452" metalness={0.86} roughness={0.25} />
         </mesh>
-        <mesh rotation={[Math.PI / 2, 0, Math.PI * 0.12]} position={[0, 0.06, 0]}>
+        <mesh rotation={[Math.PI / 2, 0, Math.PI * 0.12]} position={[0, 0.06, 0]} receiveShadow>
           <torusGeometry args={[10.05, 0.06, 8, daisSegs, Math.PI * 0.76]} />
           <meshStandardMaterial color="#1B2942" metalness={0.86} roughness={0.28} />
         </mesh>
@@ -584,7 +604,7 @@ export const StageArchitecture: React.FC<{
       <group>
         {prosceniumPillars.map((p) => (
           <group key={p.key} position={p.pos} rotation={[0, p.yaw, 0]}>
-            <mesh>
+            <mesh castShadow>
               <boxGeometry args={[0.38, 4.8, 0.18]} />
               <meshStandardMaterial
                 color="#0D1524"
@@ -653,17 +673,20 @@ export const StageArchitecture: React.FC<{
         ))}
       </group>
 
-      {/* Primary Overhead Key Spotlight + Volumetric Shaft (left truss) */}
+      {/* Motorized Overhead Key Spotlight + Volumetric Shaft (left truss) */}
       <SpotFixtureWithBeam
         position={[-4.8, 5.92, 6.15]}
-        targetPos={sweepActive ? sweepTarget : [0, 0.85, 0]}
+        targetPos={[0, 0.85, 0]}
         colorHex={keyHex}
-        intensity={sweepActive ? 1.05 : 0.78}
+        intensity={sweepActive ? 1.08 : 0.78}
         beamRadius={3.9}
         beamLength={9.2}
         renderCone={renderSpotCones}
         shroudGeo={shroudGeo}
         coneSegs={coneSegs}
+        motorizedSweep
+        sweepActive={sweepActive}
+        driftPhase={0}
       />
 
       {/* Secondary Rim / Fill Spotlight (rear-right truss) */}
@@ -677,9 +700,10 @@ export const StageArchitecture: React.FC<{
         renderCone={renderSpotCones}
         shroudGeo={shroudGeo}
         coneSegs={coneSegs}
+        driftPhase={2.1}
       />
 
-      {/* Upstage Crown Backlight Spotlight casting crisp vertical silhouette cone on Core */}
+      {/* Upstage Crown Backlight Spotlight casting vertical cone on Core */}
       <SpotFixtureWithBeam
         position={[-0.4, 5.92, -7.78]}
         targetPos={[0, 0.85, -0.3]}
@@ -690,6 +714,7 @@ export const StageArchitecture: React.FC<{
         renderCone={renderSpotCones}
         shroudGeo={shroudGeo}
         coneSegs={coneSegs}
+        driftPhase={4.2}
       />
     </group>
   );

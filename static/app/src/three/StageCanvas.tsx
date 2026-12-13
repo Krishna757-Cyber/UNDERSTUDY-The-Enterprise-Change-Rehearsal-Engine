@@ -124,7 +124,7 @@ function StageSceneContent({
   const transitionTimerRef = useRef(2);
   const chromaOffsetVec = useMemo(() => new THREE.Vector2(0, 0), []);
   const projVec = useMemo(() => new THREE.Vector3(), []);
-  const flightActiveRef = useRef(false);
+  const flightActiveRef = useRef(typeof storyProgress !== 'number');
   const flightPosVec = useMemo(() => new THREE.Vector3(0, 9.6, 19.2), []);
   const flightTargetVec = useMemo(() => new THREE.Vector3(0, 0.85, 0.7), []);
 
@@ -277,11 +277,12 @@ function StageSceneContent({
       controlsRef.current.target.lerp(targetLook, 0.12);
     }
 
-    // Real 2D screen-space collision avoidance so labels never overlap Core or siblings
+    // True character-width 2D screen-space collision avoidance + Story Mode card masking
     const map = labelDomMapRef.current;
     if (map) {
       camera.updateMatrixWorld();
-      const placed: { x: number; y: number }[] = [];
+      const placed: { x: number; y: number; halfW: number }[] = [];
+      const inStory = typeof storyProgress === 'number';
       for (const n of visibleLabels) {
         const el = map.get(n.id);
         if (!el) continue;
@@ -291,14 +292,22 @@ function StageSceneContent({
           el.style.opacity = '0';
           continue;
         }
-        const xPct = Math.min(91, Math.max(9, (projVec.x * 0.5 + 0.5) * 100));
+        const labelLen = compactNodeLabel(n.label).length + (n.pathStepNumber ? 3 : 0);
+        const halfW = Math.min(18, Math.max(7.2, labelLen * 0.54 + 3.2));
+        const xPct = Math.min(98 - halfW, Math.max(halfW + 2, (projVec.x * 0.5 + 0.5) * 100));
         let yPct = Math.min(81, Math.max(10, (-projVec.y * 0.5 + 0.5) * 100));
+        if (inStory && xPct < 54 && yPct > 40) {
+          el.style.opacity = '0';
+          continue;
+        }
         const isPriority = n.id === selectedNodeId || n.id === hoveredId || n.kind === 'CORE';
         const overlaps = (cx: number, cy: number) =>
-          placed.some((p) => Math.abs(p.x - cx) < 16.5 && Math.abs(p.y - cy) < 6.6);
+          placed.some(
+            (p) => Math.abs(p.x - cx) < p.halfW + halfW + 1.4 && Math.abs(p.y - cy) < 6.8,
+          );
 
         if (overlaps(xPct, yPct)) {
-          const nudgedY = Math.max(8, yPct - 7.0);
+          const nudgedY = Math.max(9, yPct - 7.2);
           if (!overlaps(xPct, nudgedY)) {
             yPct = nudgedY;
           } else if (!isPriority) {
@@ -306,7 +315,7 @@ function StageSceneContent({
             continue;
           }
         }
-        placed.push({ x: xPct, y: yPct });
+        placed.push({ x: xPct, y: yPct, halfW });
         el.style.left = `${xPct.toFixed(2)}%`;
         el.style.top = `${yPct.toFixed(2)}%`;
         el.style.opacity = '1';
@@ -335,6 +344,14 @@ function StageSceneContent({
       <ambientLight intensity={0.22} />
       <directionalLight
         ref={keyLightRef}
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-12}
+        shadow-camera-right={12}
+        shadow-camera-top={12}
+        shadow-camera-bottom={-12}
+        shadow-bias={-0.0005}
+        shadow-normalBias={0.02}
         position={activeGrade.keyPos}
         intensity={activeGrade.keyIntensity}
         color={activeGrade.keyColor}
@@ -522,9 +539,15 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
       }}
     >
       <Canvas
+        shadows
         dpr={adaptiveTier === 'Cinematic' ? [1, 2] : adaptiveTier === 'Balanced' ? [1, 1.5] : 1}
         frameloop={paused ? 'never' : 'always'}
-        camera={{ position: [0, 9.6, 19.2], fov: 40, near: 0.1, far: 80 }}
+        camera={{
+          position: props.storyProgress !== undefined ? [0, 9.6, 19.2] : [0, 11.4, 22.4],
+          fov: 40,
+          near: 0.1,
+          far: 80,
+        }}
         gl={{
           alpha: false,
           antialias: adaptiveTier !== 'Performance',

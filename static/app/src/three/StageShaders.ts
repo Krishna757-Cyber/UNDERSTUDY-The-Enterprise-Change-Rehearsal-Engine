@@ -57,7 +57,7 @@ export const STAGE_FLOOR_FRAGMENT = `
       microGrain;
     obsidianBase = mix(obsidianBase, vec3(0.0016, 0.0028, 0.0064), seam * 0.72);
 
-    // Precision plot rings (1.95 Dais, 3.20 Claims, 5.20 Work, 6.80 Pages, 7.40 Wings, 9.50 House)
+    // Precision plot rings (1.98 Dais, 2.28 Compass, 3.20 Claims, 5.20 Work, 6.80 Pages, 7.40 Wings, 9.50 House)
     float rDais = ringBand(r, 1.98, 0.044);
     float rCompass = ringBand(r, 2.28, 0.018);
     float rClaim = ringBand(r, 3.20, 0.030);
@@ -77,35 +77,35 @@ export const STAGE_FLOOR_FRAGMENT = `
     float innerTick = smoothstep(0.018, 0.002, abs(sin(angle * 24.0))) * ringBand(r, 2.15, 0.11);
     float outerTick = smoothstep(0.012, 0.002, abs(sin(angle * 18.0))) * ringBand(r, 9.88, 0.14);
 
-    // Elliptical floor spotlight pools + center dais bounce glow
-    float centerPool = exp(-pow(clamp(r / 3.3, 0.0, 8.0), 2.0));
-    vec2 keyDelta = (p - vec2(-0.8, 1.6)) * vec2(0.85, 1.25);
-    float keyPool = exp(-pow(clamp(length(keyDelta) / 4.6, 0.0, 8.0), 2.0));
-    vec2 rimDelta = (p - vec2(1.1, -1.2)) * vec2(1.1, 0.85);
-    float rimPool = exp(-pow(clamp(length(rimDelta) / 4.2, 0.0, 8.0), 2.0));
+    // Live gentle rotational cue radar sweep across rings
+    float sweepPhase = angle - uTime * 0.24;
+    float sweepBeam = pow(clamp(0.5 + 0.5 * cos(sweepPhase), 0.0001, 1.0), 14.0) * smoothstep(2.1, 3.4, r) * (1.0 - smoothstep(9.4, 10.6, r));
 
-    // Soft glowing bounce coronas under Work & House rings (simulating polished obsidian reflections)
+    // Animated key & rim floor pools (subtle breathing motion)
+    vec2 keyCenter = vec2(-0.8 + sin(uTime * 0.35) * 0.45, 1.6 + cos(uTime * 0.28) * 0.35);
+    float centerPool = exp(-pow(clamp(r / 3.3, 0.0, 8.0), 2.0));
+    float keyPool = exp(-pow(clamp(length((p - keyCenter) * vec2(0.85, 1.25)) / 4.6, 0.0, 8.0), 2.0));
+    float rimPool = exp(-pow(clamp(length((p - vec2(1.1, -1.2)) * vec2(1.1, 0.85)) / 4.2, 0.0, 8.0), 2.0));
+
     float ringReflection =
       ringBand(r, 3.20, 0.38) * 0.016 +
       ringBand(r, 5.20, 0.34) * 0.010 +
       ringBand(r, 9.50, 0.52) * 0.018;
 
-    // LIGHTS_UP outward wavefront pulse
     float pulseWave = uPulseProgress > 0.01
       ? ringBand(r, uPulseProgress * 12.6, 0.58) * (1.0 - clamp(uPulseProgress, 0.0, 1.0)) * 1.6
       : 0.0;
 
     vec3 steelLineColor = mix(vec3(0.042, 0.088, 0.175), uAccentColor * 0.32, 0.45);
     vec3 color = obsidianBase;
-    color += uKeyColor * (keyPool * 0.026 * uKeyStrength + centerPool * 0.036 * uKeyStrength);
-    color += vec3(0.022, 0.048, 0.105) * rimPool * 0.32;
-    color += uAccentColor * (rDais * 0.22 + centerPool * 0.022 + ringReflection);
-    color = mix(color, steelLineColor, plotLines * 0.85);
-    color += steelLineColor * (sectorSpoke * 0.32 + innerTick * 0.42 + outerTick * 0.48);
-    color += uAccentColor * pulseWave * 0.38;
+    color += uKeyColor * (keyPool * 0.026 * uKeyStrength + centerPool * 0.038 * uKeyStrength);
+    color += vec3(0.022, 0.048, 0.105) * rimPool * 0.34;
+    color += uAccentColor * (rDais * 0.24 + centerPool * 0.024 + ringReflection + sweepBeam * 0.028);
+    color = mix(color, steelLineColor, plotLines * 0.86);
+    color += steelLineColor * (sectorSpoke * 0.34 + innerTick * 0.44 + outerTick * 0.5);
+    color += uAccentColor * pulseWave * 0.4;
 
-    // Polished obsidian specular floor sheen near center stage
-    float floorSpec = exp(-pow(clamp(r / 4.5, 0.0, 8.0), 2.0)) * (0.010 + 0.006 * sin(uTime * 0.45 + r));
+    float floorSpec = exp(-pow(clamp(r / 4.5, 0.0, 8.0), 2.0)) * (0.011 + 0.006 * sin(uTime * 0.45 + r));
     color += mix(uKeyColor, vec3(0.65, 0.80, 1.0), 0.38) * floorSpec;
 
     vec3 finalCol = mix(voidColor, color, deckMask);
@@ -129,10 +129,10 @@ export const STAGE_HAZE_FRAGMENT = `
   void main() {
     float r = length(vWorldXZ);
     float innerFade = smoothstep(1.35, 2.35, r);
-    float outerFade = 1.0 - smoothstep(3.0, 8.4, r);
+    float outerFade = 1.0 - smoothstep(3.0, 8.6, r);
     float angle = atan(vWorldXZ.y, vWorldXZ.x);
-    float drift = 0.82 + 0.18 * sin(angle * 3.0 + uTime * 0.35 + r * 0.9);
-    float alpha = innerFade * outerFade * drift * 0.095;
+    float drift = 0.82 + 0.18 * sin(angle * 3.0 + uTime * 0.42 + r * 0.9);
+    float alpha = innerFade * outerFade * drift * 0.10;
     gl_FragColor = vec4(uColor, clamp(alpha, 0.0, 0.14));
   }
 `;
@@ -163,7 +163,7 @@ export const SPOT_CONE_FRAGMENT = `
     float fresnel = pow(clamp(abs(dot(n, v)), 0.0001, 1.0), 1.32);
     float topCap = smoothstep(1.0, 0.955, vUv.y);
     float lengthFalloff = pow(clamp(vUv.y, 0.0001, 1.0), 1.48) * smoothstep(0.02, 0.28, vUv.y);
-    float mist = 0.86 + 0.14 * sin(vUv.y * 11.0 - uTime * 0.7 + vUv.x * 12.56);
+    float mist = 0.86 + 0.14 * sin(vUv.y * 11.0 - uTime * 0.85 + vUv.x * 12.56);
     float alpha = fresnel * topCap * lengthFalloff * uIntensity * mist * 0.22;
     gl_FragColor = vec4(uColor, clamp(alpha, 0.0, 0.32));
   }

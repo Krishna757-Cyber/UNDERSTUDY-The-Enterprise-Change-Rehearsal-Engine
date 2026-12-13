@@ -332,7 +332,12 @@ export const StoryModeScreen: React.FC = () => {
           >
             <div
               className="overlay-glass"
-              style={{ maxInlineSize: '540px', padding: '22px', pointerEvents: 'auto' }}
+              style={{
+                maxInlineSize: '540px',
+                padding: '22px',
+                pointerEvents: 'auto',
+                backgroundColor: 'rgba(6, 10, 18, 0.88)',
+              }}
             >
               <div className="cue-label">
                 {ch.cue} · {STRINGS.story.illustrativeLabel}
