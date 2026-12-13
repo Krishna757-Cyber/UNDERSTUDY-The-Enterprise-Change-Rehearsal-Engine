@@ -15,6 +15,15 @@ export function setResolverTransport(fn: TransportFn | null): void {
   customTransport = fn;
 }
 
+function isLocalhostDevServer(): boolean {
+  return (
+    import.meta.env.DEV &&
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
+    window.self === window.top
+  );
+}
+
 export async function callResolver<T>(
   functionKey: string,
   payload?: Record<string, unknown>,
@@ -23,6 +32,13 @@ export async function callResolver<T>(
     let raw: unknown;
     if (customTransport) {
       raw = await customTransport(functionKey, payload);
+    } else if (isLocalhostDevServer()) {
+      const resp = await fetch('/__local_resolver', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ functionKey, payload: payload ?? {} }),
+      });
+      raw = await resp.json();
     } else {
       const { invoke } = await import('@forge/bridge');
       raw = await invoke<ResolverResponse<T>>(functionKey, payload);

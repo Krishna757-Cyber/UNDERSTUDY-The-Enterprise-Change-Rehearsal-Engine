@@ -496,6 +496,41 @@ export function registerScenarioResolvers(
   );
 
   resolver.define(
+    'reconfirmClaimBaseline',
+    wrap(
+      z.object({ scenarioId: z.string().min(1), claimId: z.string().min(1) }),
+      async ({ scenarioId, claimId }, ctx, actor) => {
+        const scenario = await requireScenario(ctx.repo, scenarioId);
+        const claim = await ctx.repo.getClaim(scenario.id, claimId);
+        if (!claim) {
+          throw new UnderstudyError('NOT_FOUND', `Claim ${claimId} not found`);
+        }
+        const nextRules = await Promise.all(
+          claim.rules.map(async (rule) => {
+            if (rule.type === 'PAGE_UNCHANGED_SINCE_REVISION') {
+              const latestPage = await ctx.adapters.confluence.getPage(rule.pageId);
+              return { ...rule, expectedRevision: String(latestPage.versionNumber) };
+            }
+            return rule;
+          }),
+        );
+        await ctx.repo.saveClaim({ ...claim, rules: nextRules });
+        await recheckScenarioTruth(scenario, ctx.repo, ctx.adapters, actor, new Set([claim.id]));
+        const verdict = await recomputeAndPersistVerdict(scenario, ctx);
+        await ctx.repo.appendAudit({
+          actor,
+          action: 'CLAIM_BASELINE_RECONFIRMED',
+          scenarioId: scenario.id,
+          refs: [claim.id],
+          before: { status: claim.status },
+          after: { updatedRules: nextRules.length },
+        });
+        return { claimId, verdict };
+      },
+    ),
+  );
+
+  resolver.define(
     'dryRunRehearsals',
     wrap(ScenarioIdSchema, async ({ scenarioId }, ctx, actor) => {
       const scenario = await requireScenario(ctx.repo, scenarioId);

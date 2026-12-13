@@ -130,6 +130,7 @@ export const TruthScreen: React.FC = () => {
           <tbody className="tabular-data">
             {workspace.claims.map((c) => {
               const approvalRule = c.rules.find((r) => r.type === 'APPROVAL_GRANTED');
+              const pageRevRule = c.rules.find((r) => r.type === 'PAGE_UNCHANGED_SINCE_REVISION');
               const issueKey =
                 typeof approvalRule?.issueKey === 'string' ? approvalRule.issueKey : undefined;
               const statusColor =
@@ -177,6 +178,22 @@ export const TruthScreen: React.FC = () => {
                         }
                       >
                         <Check size={14} aria-hidden="true" /> Grant Approval
+                      </button>
+                    )}
+                    {pageRevRule && c.status !== 'HOLDS' && (
+                      <button
+                        type="button"
+                        className="btn"
+                        onClick={() =>
+                          void runAction('Re-confirming reviewed page revision baseline...', () =>
+                            callResolver('reconfirmClaimBaseline', {
+                              scenarioId: workspace.scenario.id,
+                              claimId: c.id,
+                            }),
+                          )
+                        }
+                      >
+                        <Check size={14} aria-hidden="true" /> Re-confirm Revision
                       </button>
                     )}
                   </td>

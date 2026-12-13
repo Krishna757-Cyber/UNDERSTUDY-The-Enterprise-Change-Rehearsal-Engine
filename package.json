@@ -19,6 +19,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "forge:lint": "tsx scripts/validateManifest.ts",
+    "dev:local-server": "tsx scripts/localDevServer.ts",
+    "dev:local-ui": "npm --prefix static/app run dev",
     "benchmark:offline": "tsx scripts/runOfflineBenchmark.ts",
     "audit:ui": "npm --prefix static/app run test && npm --prefix static/issue-panel run typecheck",
     "check:all": "npm run typecheck && npm run lint && npm run forge:lint && npm run test && npm run build"

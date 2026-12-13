@@ -284,6 +284,37 @@ export const App: React.FC = () => {
           </div>
         </header>
 
+        {bootstrap?.capabilities.some((c) => c.detail.includes('Localhost Dev Sandbox')) && (
+          <div
+            role="status"
+            style={{
+              paddingInline: '20px',
+              paddingBlock: '6px',
+              backgroundColor: 'rgba(102,140,255,0.12)',
+              borderBottom: '1px solid rgba(102,140,255,0.28)',
+              fontSize: '12px',
+              color: 'var(--text-300)',
+              display: 'flex',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '8px',
+            }}
+          >
+            <span>
+              <strong>Localhost Dev Sandbox:</strong> Running real Understudy engines against an
+              isolated in-memory workspace (FALLBACK mode; not connected to Atlassian Cloud).
+            </span>
+            <a
+              href="/trailer"
+              target="_blank"
+              rel="noreferrer"
+              style={{ color: 'var(--accent-cyan)', textDecoration: 'underline' }}
+            >
+              Open P16 Trailer Preview
+            </a>
+          </div>
+        )}
+
         {busyLabel && (
           <div
             role="status"

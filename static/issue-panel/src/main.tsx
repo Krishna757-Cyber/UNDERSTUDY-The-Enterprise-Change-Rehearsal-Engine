@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { invoke, view } from '@forge/bridge';
+
 import { AlertTriangle, CheckCircle2, CircleDashed, OctagonAlert, Play } from 'lucide-react';
 import '@fontsource/instrument-serif/latin-400.css';
 import '@fontsource/inter/latin-400.css';
@@ -30,9 +30,29 @@ interface ScenarioItem {
 
 type EnvResponse<T> = { ok: true; data: T } | { ok: false; error: { message: string } };
 
+function isLocalhostDev(): boolean {
+  return (
+    import.meta.env.DEV &&
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
+    window.self === window.top
+  );
+}
+
 async function call<T>(fn: string, payload?: Record<string, unknown>): Promise<T> {
-  const raw = await invoke<EnvResponse<T>>(fn, payload);
-  const res = raw as unknown as EnvResponse<T>;
+  let raw: unknown;
+  if (isLocalhostDev()) {
+    const r = await fetch('/__local_resolver', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ functionKey: fn, payload: payload ?? {} }),
+    });
+    raw = await r.json();
+  } else {
+    const { invoke } = await import('@forge/bridge');
+    raw = await invoke<EnvResponse<T>>(fn, payload);
+  }
+  const res = raw as EnvResponse<T>;
   if (!res.ok) throw new Error(res.error.message);
   return res.data;
 }
@@ -47,11 +67,26 @@ const IssuePanelApp: React.FC = () => {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const ctx = await view.getContext();
-      const ext = ctx.extension as
-        { issue?: { key?: string }; content?: { id?: string } } | undefined;
-      const issueKey = ext?.issue?.key ?? '';
-      const pageId = ext?.content?.id ?? '';
+      let issueKey = '';
+      let pageId = '';
+      if (isLocalhostDev()) {
+        const params = new URLSearchParams(window.location.search);
+        issueKey = params.get('issueKey') ?? '';
+        pageId = params.get('pageId') ?? '';
+        if (!issueKey && !pageId) {
+          const bootCtx = await call<{ seedManifest?: { changeRequestIssueKey?: string } }>(
+            'getBootstrap',
+          );
+          issueKey = bootCtx.seedManifest?.changeRequestIssueKey ?? 'PAYDEMO-8';
+        }
+      } else {
+        const { view } = await import('@forge/bridge');
+        const ctx = await view.getContext();
+        const ext = ctx.extension as
+          { issue?: { key?: string }; content?: { id?: string } } | undefined;
+        issueKey = ext?.issue?.key ?? '';
+        pageId = ext?.content?.id ?? '';
+      }
       const key = issueKey || pageId;
       setAnchorKey(key);
       setAnchorType(issueKey ? 'issue' : 'page');
