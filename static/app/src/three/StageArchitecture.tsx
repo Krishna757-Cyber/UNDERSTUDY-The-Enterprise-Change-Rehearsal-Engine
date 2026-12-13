@@ -818,7 +818,7 @@ export const StageArchitecture: React.FC<{
           <meshStandardMaterial
             color={verdictAccentHex}
             emissive={verdictAccentHex}
-            emissiveIntensity={1.25}
+            emissiveIntensity={1.68}
             roughness={0.2}
           />
         </mesh>
@@ -873,9 +873,9 @@ export const StageArchitecture: React.FC<{
       </group>
 
       {/* Overhead Circular Box-Truss Ring (y = 6.25, r = 7.8) with 24 instanced diagonals */}
-      <group position={[0, 6.25, 0]}>
+      <group position={[0, 5.38, 0]}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[7.8, 0.068, 12, trussSegs]} />
+          <torusGeometry args={[8.0, 0.088, 12, trussSegs]} />
           <shaderMaterial
             ref={trussMatRef}
             vertexShader={TRUSS_RING_VERTEX}
@@ -884,7 +884,7 @@ export const StageArchitecture: React.FC<{
           />
         </mesh>
         <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.26, 0]}>
-          <torusGeometry args={[7.55, 0.042, 10, trussSegs]} />
+          <torusGeometry args={[7.74, 0.056, 10, trussSegs]} />
           <meshStandardMaterial
             color="#659BFF"
             emissive="#8B5CF6"
@@ -897,8 +897,8 @@ export const StageArchitecture: React.FC<{
         {[0, 1, 2, 3, 4, 5].map((idx) => {
           const ang = (idx / 6) * Math.PI * 2 + 0.4;
           return (
-            <mesh key={idx} position={[Math.cos(ang) * 7.68, -0.13, Math.sin(ang) * 7.68]}>
-              <boxGeometry args={[0.14, 0.28, 0.14]} />
+            <mesh key={idx} position={[Math.cos(ang) * 7.88, -0.14, Math.sin(ang) * 7.88]}>
+              <boxGeometry args={[0.22, 0.34, 0.22]} />
               <meshStandardMaterial
                 color="#36D9FF"
                 emissive="#36D9FF"
@@ -919,10 +919,10 @@ export const StageArchitecture: React.FC<{
 
       {/* Motorized Upstage Crown Key Spotlight (vivid amber/verdict beam onto Core) */}
       <SpotFixtureWithBeam
-        position={[0, 5.94, -7.65]}
+        position={[0, 5.08, -7.7]}
         targetPos={[0, 0.75, 0]}
         colorHex={keyHex}
-        intensity={sweepActive ? 1.45 : 1.18}
+        intensity={sweepActive ? 1.65 : 1.42}
         beamRadius={3.4}
         beamLength={8.9}
         renderCone={renderSpotCones}
@@ -935,10 +935,10 @@ export const StageArchitecture: React.FC<{
 
       {/* Upstage Left Electric Cyan Spotlight Shaft */}
       <SpotFixtureWithBeam
-        position={[-3.25, 5.94, -7.0]}
+        position={[-3.45, 5.08, -7.05]}
         targetPos={[-0.4, 0.8, 0.4]}
         colorHex="#36D9FF"
-        intensity={0.86}
+        intensity={1.08}
         beamRadius={3.0}
         beamLength={9.0}
         renderCone={renderSpotCones}
@@ -949,10 +949,10 @@ export const StageArchitecture: React.FC<{
 
       {/* Upstage Right Electric Cyan / Fill Spotlight Shaft */}
       <SpotFixtureWithBeam
-        position={[3.25, 5.94, -7.0]}
+        position={[3.45, 5.08, -7.05]}
         targetPos={[0.4, 0.8, 0.4]}
         colorHex={fillHex}
-        intensity={0.84}
+        intensity={1.06}
         beamRadius={3.0}
         beamLength={9.0}
         renderCone={renderSpotCones}

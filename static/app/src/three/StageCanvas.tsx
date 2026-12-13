@@ -479,7 +479,7 @@ function StageSceneContent({
             color={edgeColor}
             lineWidth={edge.brokenAdjacent ? 1.85 : 0.85}
             transparent
-            opacity={dimmed ? 0.08 : edge.brokenAdjacent ? 0.88 : 0.36}
+            opacity={dimmed ? 0.08 : edge.brokenAdjacent ? 0.92 : 0.44}
             dashed={edge.dashed}
             dashScale={4}
           />
@@ -523,7 +523,7 @@ function StageSceneContent({
           <Bloom
             blendFunction={BlendFunction.SCREEN}
             luminanceThreshold={Math.min(0.64, bloomState.threshold)}
-            intensity={bloomState.intensity * 1.38}
+            intensity={bloomState.intensity * 1.48}
             mipmapBlur
           />
           <HueSaturation saturation={bloomState.saturation} />
@@ -669,19 +669,19 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '7px',
-                  background: `linear-gradient(135deg, ${accentHex}38, rgba(9, 13, 30, 0.92))`,
+                  background: `linear-gradient(135deg, ${accentHex}54 0%, rgba(16, 20, 52, 0.90) 75%)`,
                   backdropFilter: 'blur(12px)',
-                  borderWidth: '1.5px',
+                  borderWidth: '1.75px',
                   borderStyle: n.state === 'GHOST' ? 'dashed' : 'solid',
                   borderColor: accentHex,
                   borderRadius: '999px',
-                  padding: '4px 12px',
+                  padding: '4px 12px 4px 7px',
                   color: '#F3F7FC',
                   fontFamily: 'var(--font-mono)',
                   fontSize: '10.5px',
                   letterSpacing: '0.02em',
                   whiteSpace: 'nowrap',
-                  boxShadow: `0 0 24px ${accentHex}6e, inset 0 1px 0 rgba(255,255,255,0.28)`,
+                  boxShadow: `0 0 26px ${accentHex}84, inset 0 1px 0 rgba(255,255,255,0.34)`,
                   transition: 'border-color 150ms ease, box-shadow 150ms ease',
                 }}
               >
@@ -697,8 +697,20 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
                     }}
                   />
                 ) : (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
-                    {renderNodeGlyph(n, accentHex)}
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      inlineSize: '20px',
+                      blockSize: '20px',
+                      borderRadius: '50%',
+                      backgroundColor: `${accentHex}34`,
+                      border: `1px solid ${accentHex}66`,
+                      flexShrink: 0,
+                    }}
+                  >
+                    {renderNodeGlyph(n, '#F8FAFC')}
                   </span>
                 )}
                 <span>

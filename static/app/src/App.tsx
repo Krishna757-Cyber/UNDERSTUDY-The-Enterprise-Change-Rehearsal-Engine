@@ -313,7 +313,28 @@ export const App: React.FC = () => {
         </header>
 
         {bootstrap?.capabilities.some((c) => c.detail.includes('Localhost Dev Sandbox')) && (
-          <div role="status" className="cosmic-sandbox-banner">
+          <div role="status" className="cosmic-sandbox-banner cosmic-card-wave">
+            <svg
+              aria-hidden="true"
+              className="cosmic-wave-decor"
+              viewBox="0 0 900 44"
+              preserveAspectRatio="none"
+            >
+              <defs>
+                <radialGradient id="sbPlanet" cx="94%" cy="135%" r="30%">
+                  <stop offset="0%" stopColor="rgba(56,189,248,0.52)" />
+                  <stop offset="55%" stopColor="rgba(37,99,235,0.22)" />
+                  <stop offset="100%" stopColor="rgba(10,18,42,0)" />
+                </radialGradient>
+              </defs>
+              <rect width="900" height="44" fill="url(#sbPlanet)" />
+              <path
+                d="M780 44 A 95 44 0 0 1 900 18"
+                fill="none"
+                stroke="rgba(103,232,249,0.58)"
+                strokeWidth="1.5"
+              />
+            </svg>
             <span
               style={{
                 display: 'inline-flex',

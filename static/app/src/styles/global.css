@@ -121,8 +121,11 @@ body,
 .cosmic-select {
   padding: 6px 12px;
   border-radius: 12px;
-  border: 1px solid rgba(145, 180, 245, 0.26);
-  background: linear-gradient(135deg, rgba(18, 25, 48, 0.88), rgba(10, 14, 28, 0.92));
+  border: 1px solid rgba(139, 92, 246, 0.44);
+  background: linear-gradient(135deg, rgba(20, 26, 54, 0.9), rgba(10, 14, 30, 0.94));
+  box-shadow:
+    0 0 16px rgba(139, 92, 246, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
   color: var(--text-100);
   font-size: 13px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -134,8 +137,8 @@ body,
   gap: 7px;
   padding: 6px 12px;
   border-radius: 12px;
-  border: 1px solid rgba(145, 180, 245, 0.28);
-  background: linear-gradient(135deg, rgba(19, 27, 52, 0.86), rgba(9, 13, 28, 0.92));
+  border: 1px solid rgba(139, 92, 246, 0.42);
+  background: linear-gradient(135deg, rgba(22, 28, 58, 0.88), rgba(10, 14, 30, 0.94));
   color: var(--text-100);
   font-family: var(--font-ui);
   font-size: 12.5px;
@@ -190,11 +193,11 @@ body,
   margin: 10px 20px 0;
   padding: 5px 14px;
   border-radius: 12px;
-  border: 1px solid rgba(54, 217, 255, 0.42);
+  border: 1px solid rgba(56, 189, 248, 0.56);
   background: linear-gradient(90deg, rgba(13, 25, 56, 0.86), rgba(10, 18, 42, 0.78));
   box-shadow:
-    0 0 24px rgba(54, 217, 255, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    0 0 26px rgba(56, 189, 248, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
   font-size: 12px;
   color: #cbd5e1;
   display: flex;
@@ -239,7 +242,7 @@ body,
   margin-block-start: 10px;
   border-radius: 16px;
   overflow: hidden;
-  border: 1.5px solid rgba(112, 168, 255, 0.56);
+  border: 1.5px solid rgba(139, 128, 255, 0.68);
   box-shadow:
     0 0 32px rgba(54, 217, 255, 0.16),
     0 0 54px rgba(139, 92, 246, 0.12),
@@ -448,10 +451,10 @@ body,
   border: 1.5px solid rgba(154, 114, 255, 0.64);
   border-radius: 16px;
   box-shadow:
-    0 0 32px rgba(168, 85, 247, 0.25),
-    0 0 20px rgba(54, 217, 255, 0.16),
-    0 18px 42px rgba(2, 5, 14, 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    -8px 8px 34px rgba(192, 132, 252, 0.36),
+    8px -4px 28px rgba(56, 189, 248, 0.24),
+    0 18px 42px rgba(2, 5, 14, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
   overscroll-behavior: contain;
 }
 
