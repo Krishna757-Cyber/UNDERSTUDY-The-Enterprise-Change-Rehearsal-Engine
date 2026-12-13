@@ -39,12 +39,9 @@ export const STAGE_FLOOR_FRAGMENT = `
     float r = length(p);
     float angle = atan(p.y, p.x);
 
-    // Exact linear #05070C outer background match
-    vec3 voidColor = vec3(0.0015, 0.0023, 0.0056);
-    float deckMask = 1.0 - smoothstep(11.2, 16.6, r);
-    if (deckMask <= 0.001) {
-      gl_FragColor = vec4(voidColor, 1.0);
-      return;
+    float deckMask = 1.0 - smoothstep(10.4, 12.8, r);
+    if (deckMask <= 0.002) {
+      discard;
     }
 
     // Polished dark obsidian deck + radial brush grain
@@ -128,8 +125,10 @@ export const STAGE_FLOOR_FRAGMENT = `
 
     color += uAccentColor * (pulseWave * 0.48 + rDaisCorona * 0.04);
 
-    vec3 finalCol = mix(voidColor, color, deckMask);
-    gl_FragColor = vec4(finalCol, 1.0);
+    float rimBevel = exp(-pow(clamp((r - 10.45) / 0.14, -4.0, 4.0), 2.0));
+    vec3 bezelCol = mix(goldCol, cyanCol, 0.5 + 0.5 * sin(angle * 2.0 - uTime * 0.15));
+    color += bezelCol * rimBevel * 0.24;
+    gl_FragColor = vec4(color, deckMask);
   }
 `;
 
@@ -145,65 +144,157 @@ export const NEBULA_SKY_FRAGMENT = `
   uniform float uTime;
   varying vec3 vDir;
 
-  float fbm(vec3 p) {
-    float v = 0.0;
-    float a = 0.5;
-    for (int i = 0; i < 4; i++) {
-      v += a * (0.5 + 0.5 * sin(p.x * 2.1 + cos(p.y * 2.5 + p.z * 1.9)));
-      p = p * 1.85 + vec3(1.7, 2.3, 0.9);
-      a *= 0.5;
-    }
-    return v;
-  }
-
-  float starHash(vec3 p) {
+  float hash31(vec3 p) {
     p = fract(p * vec3(443.897, 441.423, 437.195));
     p += dot(p, p.yzx + 19.19);
     return fract((p.x + p.y) * p.z);
   }
 
+  float noise3(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float n000 = hash31(i + vec3(0.0, 0.0, 0.0));
+    float n100 = hash31(i + vec3(1.0, 0.0, 0.0));
+    float n010 = hash31(i + vec3(0.0, 1.0, 0.0));
+    float n110 = hash31(i + vec3(1.0, 1.0, 0.0));
+    float n001 = hash31(i + vec3(0.0, 0.0, 1.0));
+    float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
+    float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
+    float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
+    float nx00 = mix(n000, n100, f.x);
+    float nx10 = mix(n010, n110, f.x);
+    float nx01 = mix(n001, n101, f.x);
+    float nx11 = mix(n011, n111, f.x);
+    return mix(mix(nx00, nx10, f.y), mix(nx01, nx11, f.y), f.z);
+  }
+
+  float fbmNeb(vec3 p) {
+    float v = 0.0;
+    float amp = 0.52;
+    for (int i = 0; i < 4; i++) {
+      v += amp * noise3(p);
+      p = p * 2.05 + vec3(3.1, 1.7, 2.3);
+      amp *= 0.5;
+    }
+    return v;
+  }
+
+  float pinpointStars(vec3 d, float scale, float densityThresh, float twinkleTime) {
+    vec3 sp = d * scale;
+    vec3 cell = floor(sp);
+    vec3 f = fract(sp) - 0.5;
+    float h = hash31(cell);
+    float exists = step(densityThresh, h);
+    vec3 jitter = vec3(hash31(cell + 7.1), hash31(cell + 13.7), hash31(cell + 29.3)) * 0.42 - 0.21;
+    float dist = length(f - jitter);
+    float disc = 1.0 - smoothstep(0.04, 0.24, dist);
+    float twinkle = 0.6 + 0.4 * sin(twinkleTime * 1.8 + h * 62.83);
+    return exists * disc * twinkle;
+  }
+
   void main() {
     vec3 d = normalize(vDir);
-    float skyMask = smoothstep(-0.16, 0.24, d.y);
-    float bandA = fbm(d * 2.5 + vec3(uTime * 0.009, 0.0, uTime * 0.006));
-    float bandB = fbm(d * 4.2 - vec3(0.0, uTime * 0.008, uTime * 0.01));
-    float wispA = pow(clamp(bandA, 0.0001, 1.0), 2.1);
-    float wispB = pow(clamp(bandB, 0.0001, 1.0), 3.2);
+    float skyMask = smoothstep(-0.18, 0.06, d.y);
 
-    vec3 voidBg = vec3(0.0018, 0.0024, 0.0065);
-    vec3 leftViolet = vec3(0.18, 0.03, 0.44);
-    vec3 rightCyan = vec3(0.02, 0.16, 0.48);
-    vec3 goldDust = vec3(0.28, 0.10, 0.02);
+    // Domain-warped cosmic nebula clouds over deep midnight cosmos
+    vec3 p = d * 2.9 + vec3(uTime * 0.005, 0.0, uTime * 0.004);
+    vec3 q = vec3(
+      fbmNeb(p),
+      fbmNeb(p + vec3(5.2, 1.3, 2.8)),
+      fbmNeb(p + vec3(1.7, 9.2, 4.1))
+    );
+    float cloudMain = fbmNeb(p + 2.05 * q);
+    float cloudFine = fbmNeb(p * 2.5 - 1.45 * q);
 
-    float lrBlend = smoothstep(-0.75, 0.75, d.x);
-    vec3 nebColor = mix(leftViolet, rightCyan, lrBlend);
+    float wisp = pow(clamp(cloudMain * 1.05 - 0.22, 0.0001, 1.0), 2.15);
+    float filament = pow(clamp(1.0 - abs(cloudFine * 2.0 - 1.0), 0.0001, 1.0), 3.4);
 
-    // Subtle crisp starfield points
-    vec3 starCell = floor(d * 190.0);
-    float sVal = starHash(starCell);
-    float star = smoothstep(0.992, 0.9995, sVal) * (0.45 + 0.55 * sin(uTime * 1.6 + sVal * 62.8));
+    vec3 deepCosmos = vec3(0.0018, 0.0025, 0.0095);
+    vec3 amethystNeb = vec3(0.32, 0.045, 0.72);
+    vec3 coralRift = vec3(0.82, 0.22, 0.16);
+    vec3 sapphireCyan = vec3(0.025, 0.28, 0.78);
+    vec3 tealGlow = vec3(0.05, 0.58, 0.96);
 
-    // Distant ringed planet on upper right horizon
-    vec3 pDir = normalize(vec3(0.68, 0.23, -0.69));
+    float leftWeight = smoothstep(0.35, -0.75, d.x);
+    float rightWeight = smoothstep(-0.35, 0.75, d.x);
+    float horizonGlow = exp(-pow(clamp((d.y + 0.01) / 0.11, -5.0, 5.0), 2.0));
+
+    vec3 nebulaCol = deepCosmos;
+    nebulaCol += amethystNeb * wisp * (0.18 + 0.65 * leftWeight);
+    nebulaCol += sapphireCyan * wisp * (0.16 + 0.62 * rightWeight);
+    nebulaCol += tealGlow * filament * (0.08 + 0.42 * rightWeight);
+    nebulaCol += coralRift * (horizonGlow * 0.28 * leftWeight + filament * 0.26 * leftWeight);
+    nebulaCol += vec3(0.55, 0.20, 0.06) * horizonGlow * 0.14;
+
+    // Circular pinpoint star clusters (zero square artifacts)
+    float s1 = pinpointStars(d, 130.0, 0.975, uTime);
+    float s2 = pinpointStars(d, 64.0, 0.991, uTime * 0.7);
+
+    // Crisp Saturn Ringed Planet in upper-right clear cosmic sky above mountain ridge
+    vec3 pDir = normalize(vec3(0.45, 0.036, -0.892));
     float pDist = length(d - pDir);
-    float planet = 1.0 - smoothstep(0.048, 0.053, pDist);
-    float planetShade = clamp(dot(normalize(d - pDir + vec3(0.02, 0.015, 0.0)), vec3(-0.6, 0.5, 0.6)) + 0.5, 0.1, 1.0);
+    float planetDisc = 1.0 - smoothstep(0.044, 0.048, pDist);
+    vec3 pNorm = normalize(vec3((d.x - pDir.x), (d.y - pDir.y), 0.044));
+    float sunDot = clamp(dot(pNorm, normalize(vec3(-0.68, 0.45, 0.58))) * 0.9 + 0.18, 0.02, 1.0);
+    float bands = 0.72 + 0.28 * sin((d.y - pDir.y) * 115.0 + (d.x - pDir.x) * 32.0);
+    vec3 planetBody = mix(vec3(0.03, 0.05, 0.14), vec3(0.42, 0.66, 0.98), sunDot * bands);
+    float atmRim = smoothstep(0.032, 0.046, pDist) * planetDisc * sunDot;
+    planetBody += vec3(0.28, 0.75, 1.05) * atmRim;
+
     vec3 rp = d - pDir;
-    float ringPlane = abs(rp.y * 2.8 - rp.x * 0.95);
-    float ringRad = length(rp);
-    float satRing = (1.0 - smoothstep(0.006, 0.012, ringPlane)) * smoothstep(0.058, 0.068, ringRad) * (1.0 - smoothstep(0.098, 0.112, ringRad));
+    float tiltR = abs(rp.y * 2.9 - rp.x * 1.15);
+    float radR = length(rp);
+    float ringBand1 = (1.0 - smoothstep(0.004, 0.009, tiltR)) * smoothstep(0.054, 0.060, radR) * (1.0 - smoothstep(0.078, 0.086, radR));
+    float ringBand2 = (1.0 - smoothstep(0.003, 0.008, tiltR)) * smoothstep(0.090, 0.094, radR) * (1.0 - smoothstep(0.106, 0.114, radR));
+    float ringFrontMask = mix(1.0, 1.0 - planetDisc, step(0.0, rp.y));
 
-    // Dark cosmic ridge silhouettes along horizon edges
-    float ridgeH = 0.03 + 0.085 * fbm(vec3(d.x * 5.0, 1.2, d.z * 5.0)) * pow(clamp(abs(d.x), 0.0001, 1.0), 1.4);
-    float ridgeMask = 1.0 - smoothstep(ridgeH - 0.01, ridgeH + 0.01, d.y);
+    // Soft distant moon halo behind left basalt peaks
+    vec3 mDir = normalize(vec3(-0.56, 0.075, -0.825));
+    float mDist = length(d - mDir);
+    float moonHalo = exp(-clamp(mDist * 16.0, 0.0, 16.0)) * 0.24;
 
-    vec3 col = voidBg + nebColor * (wispA * 0.68 + wispB * 0.45) * skyMask;
-    col += goldDust * wispB * (1.0 - skyMask * 0.4) * 0.35;
-    col += vec3(0.75, 0.88, 1.0) * star * skyMask * 0.72;
-    col += vec3(0.18, 0.42, 0.85) * planet * planetShade * 0.55;
-    col += vec3(0.32, 0.66, 0.98) * satRing * 0.38;
-    col = mix(col, voidBg * 0.7 + vec3(0.008, 0.014, 0.038) * wispB, ridgeMask * 0.82 * step(d.y, 0.16));
+    vec3 col = mix(deepCosmos * 0.4, nebulaCol, skyMask);
+    col += vec3(0.84, 0.92, 1.0) * (s1 * 0.95 + s2 * 1.65) * skyMask;
+    col += vec3(0.58, 0.25, 0.92) * moonHalo;
+    col = mix(col, planetBody, planetDisc * 0.96);
+    col += vec3(0.35, 0.78, 1.05) * (ringBand1 * 0.55 + ringBand2 * 0.30) * ringFrontMask;
 
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+export const COSMIC_CLIFF_VERTEX = `
+  varying vec3 vNormalDir;
+  varying vec3 vWorldPos;
+  void main() {
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vWorldPos = wp.xyz;
+    vNormalDir = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+export const COSMIC_CLIFF_FRAGMENT = `
+  uniform float uSide;
+  varying vec3 vNormalDir;
+  varying vec3 vWorldPos;
+
+  void main() {
+    vec3 N = normalize(gl_FrontFacing ? vNormalDir : -vNormalDir);
+    vec3 V = normalize(cameraPosition - vWorldPos);
+    float fresnel = pow(clamp(1.0 - max(dot(N, V), 0.0), 0.0001, 1.0), 5.2);
+
+    // Deep obsidian volcanic basalt rock facets
+    float strata = 0.5 + 0.5 * sin(vWorldPos.y * 6.5 + vWorldPos.x * 1.8 + vWorldPos.z * 1.4);
+    vec3 obsidian = vec3(0.0022, 0.0032, 0.0085) + vec3(0.0020, 0.0030, 0.0075) * strata;
+
+    // Razor-sharp grazing rim catchlight from left-magenta / right-cyan cosmos
+    vec3 sideRim = uSide < 0.0 ? vec3(0.58, 0.22, 1.0) : vec3(0.14, 0.68, 1.02);
+    float peakCrest = smoothstep(0.55, 0.94, N.y) * smoothstep(1.4, 3.2, vWorldPos.y);
+    float footMist = exp(-clamp(vWorldPos.y * 0.9, 0.0, 8.0)) * 0.04;
+
+    vec3 col = obsidian + sideRim * (fresnel * 0.30 + peakCrest * 0.08) + vec3(0.12, 0.06, 0.25) * footMist;
     gl_FragColor = vec4(col, 1.0);
   }
 `;

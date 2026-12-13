@@ -7,10 +7,13 @@ import { StageEdge, StageNode } from './layout';
 import {
   createBrushedMetalTexture,
   createChamferCrownGeometry,
+  createCosmicRidgeGeometry,
   createFresnelShroudGeometry,
   lodSegments,
 } from './StageGeometry';
 import {
+  COSMIC_CLIFF_FRAGMENT,
+  COSMIC_CLIFF_VERTEX,
   HOLO_PANEL_FRAGMENT,
   HOLO_PANEL_VERTEX,
   NEBULA_SKY_FRAGMENT,
@@ -187,6 +190,37 @@ const BackstageNebulaDome: React.FC = () => {
         depthWrite={false}
       />
     </mesh>
+  );
+};
+
+const FlankingCosmicMountains: React.FC = () => {
+  const leftGeo = useMemo(() => createCosmicRidgeGeometry(-1), []);
+  const rightGeo = useMemo(() => createCosmicRidgeGeometry(1), []);
+  const leftUni = useMemo(() => ({ uSide: { value: -1 } }), []);
+  const rightUni = useMemo(() => ({ uSide: { value: 1 } }), []);
+
+  useEffect(() => () => leftGeo.dispose(), [leftGeo]);
+  useEffect(() => () => rightGeo.dispose(), [rightGeo]);
+
+  return (
+    <group>
+      <mesh geometry={leftGeo}>
+        <shaderMaterial
+          vertexShader={COSMIC_CLIFF_VERTEX}
+          fragmentShader={COSMIC_CLIFF_FRAGMENT}
+          uniforms={leftUni}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+      <mesh geometry={rightGeo}>
+        <shaderMaterial
+          vertexShader={COSMIC_CLIFF_VERTEX}
+          fragmentShader={COSMIC_CLIFF_FRAGMENT}
+          uniforms={rightUni}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+    </group>
   );
 };
 
@@ -641,17 +675,19 @@ export const StageArchitecture: React.FC<{
     <group>
       <BackstageStudioEnv />
       <BackstageNebulaDome />
+      <FlankingCosmicMountains />
       {renderSpotCones && <AmbientHoloPanels />}
       <DottedRigDrops />
 
       {/* Procedural linear-obsidian backstage deck with concentric cue rings */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
-        <circleGeometry args={[16.6, daisSegs + 24]} />
+        <circleGeometry args={[13.2, daisSegs + 24]} />
         <shaderMaterial
           ref={floorMatRef}
           vertexShader={STAGE_FLOOR_VERTEX}
           fragmentShader={STAGE_FLOOR_FRAGMENT}
           uniforms={floorUniforms}
+          transparent
         />
       </mesh>
 

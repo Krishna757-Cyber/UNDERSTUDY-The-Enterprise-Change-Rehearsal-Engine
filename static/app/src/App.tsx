@@ -21,6 +21,8 @@ import { STRINGS } from './i18n/en';
 import { useAppStore, type ScreenRoute } from './state/useAppStore';
 import {
   CapabilityBadge,
+  CosmicShellBackdrop,
+  NavCliffSilhouette,
   UnderstudyBrandMark,
   VerdictChip,
   formatCountdownDays,
@@ -89,6 +91,7 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-shell">
+      <CosmicShellBackdrop />
       <div aria-live="polite" className="sr-only">
         {liveAnnouncement}
       </div>
@@ -161,64 +164,7 @@ export const App: React.FC = () => {
             </button>
           );
         })}
-
-        {!railCollapsed && (
-          <div className="nav-cosmic-silhouette" aria-hidden="true">
-            <svg
-              width="100%"
-              height="104"
-              viewBox="0 0 200 104"
-              fill="none"
-              preserveAspectRatio="none"
-            >
-              <defs>
-                <radialGradient id="railGlowOrb" cx="44%" cy="54%" r="48%">
-                  <stop offset="0%" stopColor="#F0ABFC" stopOpacity="0.85" />
-                  <stop offset="45%" stopColor="#8B5CF6" stopOpacity="0.45" />
-                  <stop offset="100%" stopColor="#05070C" stopOpacity="0" />
-                </radialGradient>
-                <linearGradient
-                  id="railRidgeGrad"
-                  x1="0"
-                  y1="68"
-                  x2="200"
-                  y2="104"
-                  gradientUnits="userSpaceOnUse"
-                >
-                  <stop offset="0%" stopColor="#0F172A" />
-                  <stop offset="100%" stopColor="#05070C" />
-                </linearGradient>
-              </defs>
-              <circle cx="88" cy="54" r="46" fill="url(#railGlowOrb)" />
-              <circle
-                cx="88"
-                cy="48"
-                r="18"
-                fill="rgba(216, 180, 254, 0.25)"
-                stroke="rgba(167, 139, 250, 0.55)"
-                strokeWidth="1"
-              />
-              <ellipse
-                cx="88"
-                cy="49"
-                rx="34"
-                ry="7"
-                transform="rotate(-14 88 49)"
-                stroke="rgba(56, 189, 248, 0.45)"
-                strokeWidth="1"
-              />
-              <path
-                d="M0 90 L28 72 L52 80 L84 62 L114 78 L148 66 L176 82 L200 74 V104 H0 Z"
-                fill="url(#railRidgeGrad)"
-              />
-              <path
-                d="M0 90 L28 72 L52 80 L84 62 L114 78 L148 66 L176 82 L200 74"
-                stroke="rgba(139, 92, 246, 0.45)"
-                strokeWidth="1"
-              />
-            </svg>
-          </div>
-        )}
+        {!railCollapsed && <NavCliffSilhouette />}
       </nav>
 
       {/* Main Content Column */}

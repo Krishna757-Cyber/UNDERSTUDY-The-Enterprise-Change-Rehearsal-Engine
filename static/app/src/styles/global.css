@@ -44,16 +44,29 @@ body,
   grid-template-columns: auto 1fr;
   block-size: 100%;
   inline-size: 100%;
-  background:
-    radial-gradient(ellipse 60% 45% at 8% 12%, rgba(139, 92, 246, 0.18), transparent 62%),
-    radial-gradient(ellipse 55% 42% at 88% 8%, rgba(54, 217, 255, 0.14), transparent 60%),
-    radial-gradient(circle at 18% 92%, rgba(217, 70, 239, 0.1), transparent 46%), var(--ink-950);
+  position: relative;
+  background: var(--ink-950);
+}
+
+.cosmic-shell-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
 }
 
 .cosmic-nav-rail {
-  background: linear-gradient(180deg, rgba(10, 12, 28, 0.92), rgba(5, 7, 14, 0.96));
-  border-inline-end: 1px solid rgba(145, 175, 245, 0.16);
+  background: linear-gradient(
+    180deg,
+    rgba(8, 10, 24, 0.62) 0%,
+    rgba(6, 8, 20, 0.72) 66%,
+    rgba(5, 7, 18, 0.35) 100%
+  );
+  backdrop-filter: blur(10px);
+  border-inline-end: 1px solid rgba(145, 175, 245, 0.22);
   position: relative;
+  z-index: 2;
   overflow: hidden;
 }
 
@@ -72,6 +85,20 @@ body,
   flex-shrink: 0;
 }
 
+.nav-cliff-art {
+  margin-block-start: auto;
+  margin-inline: -12px;
+  margin-block-end: -14px;
+  pointer-events: none;
+  position: relative;
+  z-index: 1;
+}
+
+.cosmic-nav-rail > *:not(.nav-cliff-art) {
+  position: relative;
+  z-index: 2;
+}
+
 .nav-cosmic-silhouette {
   margin-block-start: auto;
   margin-inline: -12px;
@@ -88,7 +115,7 @@ body,
   gap: 10px;
   padding-inline: 20px;
   padding-block: 10px;
-  background: linear-gradient(90deg, rgba(10, 13, 28, 0.9), rgba(7, 11, 24, 0.88));
+  background: linear-gradient(90deg, rgba(10, 13, 28, 0.42), rgba(7, 11, 24, 0.38));
   backdrop-filter: blur(16px);
   border-bottom: 1px solid rgba(140, 175, 245, 0.16);
 }
@@ -223,6 +250,8 @@ body,
   min-inline-size: 0;
   block-size: 100%;
   overflow: hidden;
+  position: relative;
+  z-index: 1;
 }
 
 .app-scroll-container {

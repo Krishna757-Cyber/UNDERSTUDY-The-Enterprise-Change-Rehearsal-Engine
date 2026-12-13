@@ -218,7 +218,7 @@ export const StoryModeScreen: React.FC = () => {
         blockSize: '100%',
         overflowY: 'auto',
         position: 'relative',
-        backgroundColor: 'var(--ink-950)',
+        backgroundColor: 'rgba(5, 7, 16, 0.42)',
         borderRadius: '14px',
       }}
       aria-label="Story Mode Narrative"
@@ -233,7 +233,7 @@ export const StoryModeScreen: React.FC = () => {
           justifyContent: 'space-between',
           alignItems: 'center',
           padding: '10px 16px',
-          background: 'rgba(5, 8, 18, 0.78)',
+          background: 'rgba(5, 8, 20, 0.48)',
           backdropFilter: 'blur(14px)',
           borderBottom: '1px solid rgba(130, 175, 240, 0.14)',
         }}
