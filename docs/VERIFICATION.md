@@ -10,9 +10,10 @@ This record strictly separates **locally executed & observed verification** from
 | ESLint & Prettier | `npm run lint` | Passed (`0` ESLint errors, `0` Prettier issues across source, test, UI, and panel files). |
 | Manifest & Forge Lint | `npm run forge:lint` | `Manifest schema check passed (0 errors, 0 warnings). Forge client-side lint: 0 errors, 0 warnings, 0 approvals across 42 files.` |
 | Backend Unit, Property, Integration, Golden Path & Chaos Suites | `npm test` | `4 passed (4)` suites, `28 passed (28)` tests (`verdictAndConsequence`, `truthAndRehearsal`, `gateRunwayReportSeeder`, `goldenPathAndMcpChaos`). |
-| Custom UI & WCAG 2.2 AA Accessibility (`axe-core`) Suite | `npm --prefix static/app run test` | `1 passed (1)` file, `6 passed (6)` tests; `0` critical or serious `axe-core` violations across `App`, `VerdictScreen`, `TruthScreen`, `StageScreen`, `SettingsScreen`, `StoryModeScreen` (`color-contrast` disabled under `jsdom`, see below; verify visually in Chromium on Jira). |
+| Custom UI & WCAG 2.2 AA Accessibility (`axe-core`) Suite | `npm --prefix static/app run test` | `1 passed (1)` file, `7 passed (7)` tests (`0` critical/serious `axe-core` violations across screens + newest-run Stage graph regression test). |
+| Headless Chromium WebGL E2E Verification (Localhost Sandbox) | Hardware-WebGL Chromium CDP (`1280×720`, `1440×840`) | Verified full golden path (`Load Demo -> Drift -> Rehearse -> HOLD -> Draft Repairs -> Fill/Approve -> Truth Re-confirm & Approval -> GO`) across Stage 3D HUD/presets/Sweep, 2D Plot, Story Mode, Continuity, Command Palette, `localhost:5174` Issue Panel, and `/trailer` with `0` console/404/WebGL errors and `0` horizontal overflow. |
 | Offline Deterministic Benchmark | `npm run benchmark:offline` | Saved `benchmark/results/offline-latest.json`: detection `1.0`, critical false pass `0`, false fail `0`, injection flip `0`, stability `1.0`, p50 `0.050 ms`, p95 `0.416 ms`. |
-| Production Builds & Bundle Budgets | `npm run build` | Succeeded cleanly. `static/app` main chunk gzip ~`69.07 KB` (budget <= 350 KB), lazy `three-stage` chunk gzip `360.77 KB` (budget <= 450 KB), `gsap-story` gzip `44.49 KB`, `static/issue-panel` main chunk gzip `90.23 KB`. |
+| Production Builds & Bundle Budgets | `npm run build` | Succeeded cleanly. `static/app` main chunk gzip `106.28 kB` (budget <= 350 KB), lazy `three-stage` chunk gzip `324.18 kB` (budget <= 450 KB), `gsap-story` gzip `44.49 kB`, `static/issue-panel` main chunk gzip `73.16 kB`. |
 
 
 ### Production Dependency Audit (`npm audit --omit=dev`)

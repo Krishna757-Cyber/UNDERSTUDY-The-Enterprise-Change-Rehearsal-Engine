@@ -11,6 +11,7 @@ import { TruthScreen } from '../src/screens/TruthScreen';
 import { StageScreen } from '../src/screens/StageScreen';
 import { SettingsScreen } from '../src/screens/OperationsScreens';
 import { StoryModeScreen } from '../src/screens/StoryModeScreen';
+import { buildStageGraph } from '../src/three/layout';
 
 function makeFixtureBootstrap(): BootstrapPayload {
   return {
@@ -364,5 +365,19 @@ describe('UI screens, honesty guarantees, 2D Plot parity, and WCAG axe-core chec
     expect(screen.getAllByText(/Illustrative, not a live result/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole('button', { name: /Skip to the Stage/i })).toBeTruthy();
     await assertZeroSeriousAxe(container);
+  });
+
+  it('picks the newest PASS run over an older FAIL_MISSING run per test in buildStageGraph', () => {
+    const ws = makeFixtureWorkspace();
+    const firstRun = ws.runs[0]!;
+    ws.runs = [
+      { ...firstRun, id: 'run-newer-pass', finishedAt: '2026-12-13T10:00:00Z', outcome: 'PASS', missingContext: [] },
+      { ...firstRun, id: 'run-older-fail', finishedAt: '2026-12-13T08:00:00Z', outcome: 'FAIL_MISSING' },
+    ];
+    const g = buildStageGraph(ws, new Set());
+    const seat = g.nodes.find((n) => n.kind === 'AUDIENCE_SEAT');
+    const ghost = g.nodes.find((n) => n.kind === 'GHOST');
+    expect(seat?.state).toBe('PASS');
+    expect(ghost).toBeUndefined();
   });
 });

@@ -204,6 +204,7 @@ export const ContinuityScreen: React.FC = () => {
         <div className="cue-label">Guided Handover &rarr; Draft Handover Card + Stand-in Drill</div>
         <select
           aria-label="Select footprint item for handover"
+          disabled={workspace.footprintItems.length === 0}
           value={activeItemId}
           onChange={(e) => setSelectedItemId(e.target.value)}
           style={{
@@ -214,11 +215,15 @@ export const ContinuityScreen: React.FC = () => {
             color: 'var(--text-100)',
           }}
         >
-          {workspace.footprintItems.map((fp) => (
-            <option key={fp.id} value={fp.id}>
-              {fp.source.title} ({fp.coverage})
-            </option>
-          ))}
+          {workspace.footprintItems.length === 0 ? (
+            <option value="">Map footprint first to select an item</option>
+          ) : (
+            workspace.footprintItems.map((fp) => (
+              <option key={fp.id} value={fp.id}>
+                {fp.source.title} ({fp.coverage})
+              </option>
+            ))
+          )}
         </select>
         <input
           placeholder="What I own"

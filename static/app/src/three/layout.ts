@@ -197,7 +197,13 @@ export function buildStageGraph(
     });
 
   // Front house arc: Audiences & Tests (radius ~9.5)
-  const latestRunByTest = new Map(ws.runs.map((r) => [r.testId, r]));
+  const latestRunByTest = new Map<string, (typeof ws.runs)[number]>();
+  for (const r of ws.runs) {
+    const cur = latestRunByTest.get(r.testId);
+    if (!cur || r.finishedAt.localeCompare(cur.finishedAt) > 0) {
+      latestRunByTest.set(r.testId, r);
+    }
+  }
   const testCount = Math.max(1, ws.tests.length);
   ws.tests.forEach((t, idx) => {
     const angle = Math.PI * 0.16 + ((idx + 0.5) / testCount) * Math.PI * 0.68;
