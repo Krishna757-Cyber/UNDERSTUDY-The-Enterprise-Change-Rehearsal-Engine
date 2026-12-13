@@ -1,8 +1,15 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import type { QualityTier } from '../api/types';
 import { LightingGradeConfig } from './grading';
 import { StageEdge, StageNode } from './layout';
+import {
+  createBrushedMetalTexture,
+  createChamferCrownGeometry,
+  createFresnelShroudGeometry,
+  lodSegments,
+} from './StageGeometry';
 import {
   SPOT_CONE_FRAGMENT,
   SPOT_CONE_VERTEX,
@@ -64,15 +71,14 @@ const BackstageStudioEnv: React.FC = () => {
       mats.push(m);
     };
 
-    // Sculptural Backstage Cinema studio softboxes for metallic edge reflections
-    addStrip([0, 10, 0], [0, 0, 0], [12, 6], '#9FC4FF', 1.8);
-    addStrip([-10, 4, 6], [0, 0, 0], [5, 10], '#FFE6C4', 2.4);
-    addStrip([10, 5, -5], [0, 0, 0], [5, 10], '#36D9FF', 2.2);
-    addStrip([0, 3, -11], [0, 0, 0], [10, 4], '#668CFF', 1.9);
+    addStrip([0, 10, 0], [0, 0, 0], [12, 6], '#9FC4FF', 1.85);
+    addStrip([-10, 4, 6], [0, 0, 0], [5, 10], '#FFE6C4', 2.45);
+    addStrip([10, 5, -5], [0, 0, 0], [5, 10], '#36D9FF', 2.3);
+    addStrip([0, 3, -11], [0, 0, 0], [10, 4], '#668CFF', 1.95);
 
     const rt = pmrem.fromScene(envScene, 0.04);
     scene.environment = rt.texture;
-    scene.environmentIntensity = 0.85;
+    scene.environmentIntensity = 0.88;
 
     return () => {
       scene.environment = null;
@@ -118,12 +124,12 @@ const TrussLatticeRing: React.FC = () => {
   return (
     <instancedMesh ref={meshRef} args={[undefined, undefined, count]}>
       <cylinderGeometry args={[0.016, 0.016, 1, 6]} />
-      <meshStandardMaterial color="#384F75" metalness={0.88} roughness={0.26} />
+      <meshStandardMaterial color="#384F75" metalness={0.88} roughness={0.24} />
     </instancedMesh>
   );
 };
 
-const DaisCleatsRing: React.FC = () => {
+const DaisCleatsRing: React.FC<{ metalTex: THREE.DataTexture }> = ({ metalTex }) => {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const count = 8;
 
@@ -144,7 +150,13 @@ const DaisCleatsRing: React.FC = () => {
   return (
     <instancedMesh ref={meshRef} args={[undefined, undefined, count]}>
       <boxGeometry args={[0.16, 0.06, 0.07]} />
-      <meshStandardMaterial color="#4C648C" metalness={0.9} roughness={0.22} />
+      <meshStandardMaterial
+        color="#526C96"
+        metalness={0.9}
+        roughness={0.22}
+        bumpMap={metalTex}
+        bumpScale={0.006}
+      />
     </instancedMesh>
   );
 };
@@ -175,6 +187,8 @@ export const EdgeLightPulses: React.FC<{
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     return geo;
   }, [pairs.length]);
+
+  useEffect(() => () => geometry.dispose(), [geometry]);
 
   useFrame(({ clock }) => {
     if (!pointsRef.current || pairs.length === 0) return;
@@ -241,6 +255,8 @@ export const DustMotes: React.FC<{
     return { geometry: geo, basePositions: base };
   }, [count]);
 
+  useEffect(() => () => geometry.dispose(), [geometry]);
+
   useFrame(({ clock }) => {
     if (!pointsRef.current) return;
     const g = gradeRef.current;
@@ -281,6 +297,8 @@ interface SpotConeFixtureProps {
   beamRadius: number;
   beamLength: number;
   renderCone: boolean;
+  shroudGeo: THREE.LatheGeometry;
+  coneSegs: number;
 }
 
 const SpotFixtureWithBeam: React.FC<SpotConeFixtureProps> = ({
@@ -291,6 +309,8 @@ const SpotFixtureWithBeam: React.FC<SpotConeFixtureProps> = ({
   beamRadius,
   beamLength,
   renderCone,
+  shroudGeo,
+  coneSegs,
 }) => {
   const matRef = useRef<THREE.ShaderMaterial>(null);
 
@@ -329,22 +349,17 @@ const SpotFixtureWithBeam: React.FC<SpotConeFixtureProps> = ({
 
   return (
     <group>
-      {/* Articulated Fresnel Par-Can housing + clamp yoke mounted to truss */}
+      {/* Lathe-turned Fresnel Par-Can housing + clamp yoke mounted to truss */}
       <group position={position} quaternion={quaternion}>
-        <mesh position={[0, 0.28, 0]}>
-          <cylinderGeometry args={[0.04, 0.04, 0.18, 10]} />
+        <mesh position={[0, 0.34, 0]}>
+          <cylinderGeometry args={[0.04, 0.04, 0.16, 10]} />
           <meshStandardMaterial color="#3A5075" metalness={0.88} roughness={0.22} />
         </mesh>
-        <mesh position={[0, 0.11, 0]}>
-          <cylinderGeometry args={[0.16, 0.2, 0.44, 18]} />
-          <meshStandardMaterial color="#1C2940" metalness={0.86} roughness={0.26} />
+        <mesh geometry={shroudGeo}>
+          <meshStandardMaterial color="#1C2940" metalness={0.88} roughness={0.24} />
         </mesh>
-        <mesh position={[0, -0.11, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.19, 0.022, 8, 24]} />
-          <meshStandardMaterial color="#46608A" metalness={0.9} roughness={0.2} />
-        </mesh>
-        <mesh position={[0, -0.1, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[0.16, 18]} />
+        <mesh position={[0, -0.095, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.155, 18]} />
           <meshStandardMaterial
             color={colorHex}
             emissive={colorHex}
@@ -356,7 +371,7 @@ const SpotFixtureWithBeam: React.FC<SpotConeFixtureProps> = ({
 
       {renderCone && (
         <mesh position={beamCenter} quaternion={quaternion}>
-          <coneGeometry args={[beamRadius, beamLength, 44, 1, true]} />
+          <coneGeometry args={[beamRadius, beamLength, coneSegs, 1, true]} />
           <shaderMaterial
             ref={matRef}
             vertexShader={SPOT_CONE_VERTEX}
@@ -374,6 +389,7 @@ const SpotFixtureWithBeam: React.FC<SpotConeFixtureProps> = ({
 };
 
 export const StageArchitecture: React.FC<{
+  qualityTier: QualityTier;
   gradeRef: React.MutableRefObject<LightingGradeConfig>;
   verdictAccentHex: string;
   keyHex: string;
@@ -382,6 +398,7 @@ export const StageArchitecture: React.FC<{
   pulseProgress: number;
   renderSpotCones: boolean;
 }> = ({
+  qualityTier,
   gradeRef,
   verdictAccentHex,
   keyHex,
@@ -394,6 +411,21 @@ export const StageArchitecture: React.FC<{
   const hazeMatRef = useRef<THREE.ShaderMaterial>(null);
   const sweepAngleRef = useRef(0);
   const [sweepTarget, setSweepTarget] = React.useState<[number, number, number]>([0, 0.85, 0]);
+
+  const daisSegs = lodSegments(qualityTier, 56);
+  const trussSegs = lodSegments(qualityTier, 84);
+  const coneSegs = lodSegments(qualityTier, 44);
+
+  const metalTex = useMemo(() => createBrushedMetalTexture(), []);
+  const crownGeo = useMemo(() => createChamferCrownGeometry(1.08, 0.86), []);
+  const shroudGeo = useMemo(
+    () => createFresnelShroudGeometry(lodSegments(qualityTier, 24)),
+    [qualityTier],
+  );
+
+  useEffect(() => () => metalTex.dispose(), [metalTex]);
+  useEffect(() => () => crownGeo.dispose(), [crownGeo]);
+  useEffect(() => () => shroudGeo.dispose(), [shroudGeo]);
 
   const floorUniforms = useMemo(
     () => ({
@@ -456,7 +488,7 @@ export const StageArchitecture: React.FC<{
 
       {/* Procedural linear-obsidian backstage deck with concentric cue rings */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
-        <circleGeometry args={[16.6, 96]} />
+        <circleGeometry args={[16.6, daisSegs + 24]} />
         <shaderMaterial
           ref={floorMatRef}
           vertexShader={STAGE_FLOOR_VERTEX}
@@ -467,7 +499,7 @@ export const StageArchitecture: React.FC<{
 
       {/* Low-lying stage haze aura around central Dais */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]}>
-        <circleGeometry args={[8.6, 64]} />
+        <circleGeometry args={[8.6, daisSegs]} />
         <shaderMaterial
           ref={hazeMatRef}
           vertexShader={STAGE_HAZE_VERTEX}
@@ -479,24 +511,45 @@ export const StageArchitecture: React.FC<{
         />
       </mesh>
 
-      {/* Three-tier stepped gunmetal & obsidian Center Dais */}
+      {/* Three-tier stepped gunmetal & brushed-metal Center Dais with beveled octagonal crown */}
       <group position={[0, 0, 0]}>
         <mesh position={[0, 0.05, 0]} receiveShadow>
-          <cylinderGeometry args={[1.98, 2.14, 0.14, 56]} />
-          <meshStandardMaterial color="#0C1322" metalness={0.82} roughness={0.28} />
+          <cylinderGeometry args={[1.98, 2.14, 0.14, daisSegs]} />
+          <meshStandardMaterial
+            color="#0C1322"
+            metalness={0.82}
+            roughness={0.28}
+            roughnessMap={metalTex}
+            bumpMap={metalTex}
+            bumpScale={0.008}
+          />
         </mesh>
         <mesh position={[0, 0.19, 0]} receiveShadow>
-          <cylinderGeometry args={[1.46, 1.6, 0.14, 56]} />
-          <meshStandardMaterial color="#121C30" metalness={0.86} roughness={0.22} />
+          <cylinderGeometry args={[1.46, 1.6, 0.14, daisSegs]} />
+          <meshStandardMaterial
+            color="#121C30"
+            metalness={0.86}
+            roughness={0.22}
+            roughnessMap={metalTex}
+          />
         </mesh>
         <mesh position={[0, 0.31, 0]} receiveShadow>
-          <cylinderGeometry args={[0.94, 1.06, 0.12, 44]} />
+          <cylinderGeometry args={[0.94, 1.06, 0.12, daisSegs]} />
           <meshStandardMaterial color="#182740" metalness={0.9} roughness={0.18} />
         </mesh>
-        <DaisCleatsRing />
+        <mesh position={[0, 0.395, 0]} geometry={crownGeo}>
+          <meshStandardMaterial
+            color="#293C5C"
+            metalness={0.92}
+            roughness={0.2}
+            bumpMap={metalTex}
+            bumpScale={0.006}
+          />
+        </mesh>
+        <DaisCleatsRing metalTex={metalTex} />
         {/* Verdict emissive perimeter rail */}
         <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.27, 0]}>
-          <torusGeometry args={[1.53, 0.025, 12, 72]} />
+          <torusGeometry args={[1.53, 0.025, 12, daisSegs + 16]} />
           <meshStandardMaterial
             color={verdictAccentHex}
             emissive={verdictAccentHex}
@@ -505,7 +558,7 @@ export const StageArchitecture: React.FC<{
           />
         </mesh>
         <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.38, 0]}>
-          <torusGeometry args={[0.96, 0.016, 10, 56]} />
+          <torusGeometry args={[0.96, 0.016, 10, daisSegs]} />
           <meshStandardMaterial
             color="#36D9FF"
             emissive="#36D9FF"
@@ -518,11 +571,11 @@ export const StageArchitecture: React.FC<{
       {/* Front-House Audience Riser Arcs (r = 8.95..10.05 spanning 0.12pi..0.88pi) */}
       <group>
         <mesh rotation={[Math.PI / 2, 0, Math.PI * 0.12]} position={[0, 0.03, 0]}>
-          <torusGeometry args={[8.95, 0.05, 8, 64, Math.PI * 0.76]} />
+          <torusGeometry args={[8.95, 0.05, 8, daisSegs, Math.PI * 0.76]} />
           <meshStandardMaterial color="#233452" metalness={0.86} roughness={0.25} />
         </mesh>
         <mesh rotation={[Math.PI / 2, 0, Math.PI * 0.12]} position={[0, 0.06, 0]}>
-          <torusGeometry args={[10.05, 0.06, 8, 64, Math.PI * 0.76]} />
+          <torusGeometry args={[10.05, 0.06, 8, daisSegs, Math.PI * 0.76]} />
           <meshStandardMaterial color="#1B2942" metalness={0.86} roughness={0.28} />
         </mesh>
       </group>
@@ -533,14 +586,20 @@ export const StageArchitecture: React.FC<{
           <group key={p.key} position={p.pos} rotation={[0, p.yaw, 0]}>
             <mesh>
               <boxGeometry args={[0.38, 4.8, 0.18]} />
-              <meshStandardMaterial color="#0D1524" metalness={0.84} roughness={0.3} />
+              <meshStandardMaterial
+                color="#0D1524"
+                metalness={0.84}
+                roughness={0.28}
+                bumpMap={metalTex}
+                bumpScale={0.008}
+              />
             </mesh>
             <mesh position={[0, 0, 0.095]}>
               <boxGeometry args={[0.04, 4.3, 0.015]} />
               <meshStandardMaterial
                 color={verdictAccentHex}
                 emissive={verdictAccentHex}
-                emissiveIntensity={0.32}
+                emissiveIntensity={0.34}
                 roughness={0.25}
               />
             </mesh>
@@ -551,7 +610,7 @@ export const StageArchitecture: React.FC<{
       {/* Overhead Circular Box-Truss Ring (y = 6.25, r = 7.8) with 24 instanced diagonals */}
       <group position={[0, 6.25, 0]}>
         <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[7.8, 0.065, 10, 84]} />
+          <torusGeometry args={[7.8, 0.065, 10, trussSegs]} />
           <meshStandardMaterial
             color="#354C73"
             emissive="#16253E"
@@ -561,7 +620,7 @@ export const StageArchitecture: React.FC<{
           />
         </mesh>
         <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.26, 0]}>
-          <torusGeometry args={[7.55, 0.04, 8, 84]} />
+          <torusGeometry args={[7.55, 0.04, 8, trussSegs]} />
           <meshStandardMaterial
             color="#3D5680"
             emissive="#1A2C4A"
@@ -599,10 +658,12 @@ export const StageArchitecture: React.FC<{
         position={[-4.8, 5.92, 6.15]}
         targetPos={sweepActive ? sweepTarget : [0, 0.85, 0]}
         colorHex={keyHex}
-        intensity={sweepActive ? 1.05 : 0.76}
+        intensity={sweepActive ? 1.05 : 0.78}
         beamRadius={3.9}
         beamLength={9.2}
         renderCone={renderSpotCones}
+        shroudGeo={shroudGeo}
+        coneSegs={coneSegs}
       />
 
       {/* Secondary Rim / Fill Spotlight (rear-right truss) */}
@@ -610,10 +671,12 @@ export const StageArchitecture: React.FC<{
         position={[5.2, 5.92, -5.8]}
         targetPos={[0, 0.85, 0]}
         colorHex={fillHex}
-        intensity={0.48}
+        intensity={0.5}
         beamRadius={3.3}
         beamLength={9.4}
         renderCone={renderSpotCones}
+        shroudGeo={shroudGeo}
+        coneSegs={coneSegs}
       />
 
       {/* Upstage Crown Backlight Spotlight casting crisp vertical silhouette cone on Core */}
@@ -621,10 +684,12 @@ export const StageArchitecture: React.FC<{
         position={[-0.4, 5.92, -7.78]}
         targetPos={[0, 0.85, -0.3]}
         colorHex={verdictAccentHex}
-        intensity={0.46}
+        intensity={0.48}
         beamRadius={3.1}
         beamLength={9.0}
         renderCone={renderSpotCones}
+        shroudGeo={shroudGeo}
+        coneSegs={coneSegs}
       />
     </group>
   );

@@ -26,6 +26,18 @@ import { StageNodeView } from './StageNodes';
 
 export type SignatureTransitionKind = 'NONE' | 'LIGHTS_UP' | 'MATERIALISE' | 'SWEEP' | 'CRACK';
 
+export type CameraPreset = 'THREE_QUARTER' | 'FRONT_HOUSE' | 'TOP_PLOT' | 'DAIS_CLOSE';
+
+const CAMERA_PRESETS: Record<
+  CameraPreset,
+  { pos: [number, number, number]; target: [number, number, number] }
+> = {
+  THREE_QUARTER: { pos: [0, 9.6, 19.2], target: [0, 0.85, 0.7] },
+  FRONT_HOUSE: { pos: [0, 4.4, 17.6], target: [0, 0.9, 1.2] },
+  TOP_PLOT: { pos: [0, 22.8, 3.6], target: [0, 0.4, 0.2] },
+  DAIS_CLOSE: { pos: [-4.4, 3.8, 6.2], target: [0, 0.85, 0] },
+};
+
 export interface StageCanvasProps {
   graph: StageGraph;
   verdictOverall: VerdictOverall;
@@ -33,6 +45,9 @@ export interface StageCanvasProps {
   selectedNodeId: string | null;
   highlightPathToGo: boolean;
   transitionCue: SignatureTransitionKind;
+  cameraPreset?: CameraPreset;
+  cameraPresetNonce?: number;
+  autoOrbit?: boolean;
   storyProgress?: number; // 0..1 when driving Story Mode camera
   onSelectNode: (node: StageNode | null) => void;
 }
@@ -79,6 +94,9 @@ function StageSceneContent({
   setHoveredId,
   highlightPathToGo,
   transitionCue,
+  cameraPreset = 'THREE_QUARTER',
+  cameraPresetNonce = 0,
+  autoOrbit = false,
   storyProgress,
   visibleLabels,
   labelDomMapRef,
@@ -106,6 +124,25 @@ function StageSceneContent({
   const transitionTimerRef = useRef(2);
   const chromaOffsetVec = useMemo(() => new THREE.Vector2(0, 0), []);
   const projVec = useMemo(() => new THREE.Vector3(), []);
+  const flightActiveRef = useRef(false);
+  const flightPosVec = useMemo(() => new THREE.Vector3(0, 9.6, 19.2), []);
+  const flightTargetVec = useMemo(() => new THREE.Vector3(0, 0.85, 0.7), []);
+
+  useEffect(() => {
+    if (cameraPresetNonce > 0 && typeof storyProgress !== 'number') {
+      const cfg = CAMERA_PRESETS[cameraPreset];
+      flightPosVec.set(...cfg.pos);
+      flightTargetVec.set(...cfg.target);
+      flightActiveRef.current = true;
+    }
+  }, [cameraPreset, cameraPresetNonce, storyProgress, flightPosVec, flightTargetVec]);
+
+  useEffect(() => {
+    document.body.style.cursor = hoveredId ? 'pointer' : 'auto';
+    return () => {
+      document.body.style.cursor = 'auto';
+    };
+  }, [hoveredId]);
 
   useEffect(() => {
     if (prevOverallRef.current !== verdictOverall) {
@@ -224,6 +261,16 @@ function StageSceneContent({
         0.1,
       );
       camera.lookAt(0, 0.5, 1.2);
+    } else if (flightActiveRef.current && controlsRef.current) {
+      camera.position.lerp(flightPosVec, 0.1);
+      controlsRef.current.target.lerp(flightTargetVec, 0.12);
+      controlsRef.current.update();
+      if (
+        camera.position.distanceTo(flightPosVec) < 0.08 &&
+        controlsRef.current.target.distanceTo(flightTargetVec) < 0.06
+      ) {
+        flightActiveRef.current = false;
+      }
     } else if (selectedNodeId && byId.has(selectedNodeId) && controlsRef.current) {
       const node = byId.get(selectedNodeId)!;
       targetLook.set(node.position[0], node.position[1], node.position[2]);
@@ -245,7 +292,7 @@ function StageSceneContent({
           continue;
         }
         const xPct = Math.min(91, Math.max(9, (projVec.x * 0.5 + 0.5) * 100));
-        let yPct = Math.min(89, Math.max(9, (-projVec.y * 0.5 + 0.5) * 100));
+        let yPct = Math.min(81, Math.max(10, (-projVec.y * 0.5 + 0.5) * 100));
         const isPriority = n.id === selectedNodeId || n.id === hoveredId || n.kind === 'CORE';
         const overlaps = (cx: number, cy: number) =>
           placed.some((p) => Math.abs(p.x - cx) < 16.5 && Math.abs(p.y - cy) < 6.6);
@@ -308,6 +355,7 @@ function StageSceneContent({
       />
 
       <StageArchitecture
+        qualityTier={qualityTier}
         gradeRef={gradeCurrentRef}
         verdictAccentHex={stateColorHex(
           verdictOverall === 'GO'
@@ -381,9 +429,14 @@ function StageSceneContent({
           target={[0, 0.85, 0.7]}
           enableDamping
           dampingFactor={0.08}
+          autoRotate={Boolean(autoOrbit && !selectedNodeId)}
+          autoRotateSpeed={0.55}
           minDistance={4}
           maxDistance={28}
           maxPolarAngle={Math.PI * 0.47}
+          onStart={() => {
+            flightActiveRef.current = false;
+          }}
         />
       )}
 

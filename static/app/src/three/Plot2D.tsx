@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import { useSvgDrawTimeline } from '../utils/motion';
 import { stateColorHex, type StageGraph, type StageNode } from './layout';
 
 interface Plot2DProps {
@@ -41,7 +42,41 @@ export const Plot2D: React.FC<Plot2DProps> = ({
   highlightPathToGo,
   onSelectNode,
 }) => {
+  const svgRef = useRef<SVGSVGElement>(null);
+  useSvgDrawTimeline(svgRef, '.plot2d-drawable', `${graph.nodes.length}-${graph.edges.length}`);
   const byId = new Map(graph.nodes.map((n) => [n.id, n]));
+  const visibleLabelIds = new Set<string>();
+  const placedLabels: { x: number; y: number }[] = [];
+  const labelRank = (n: StageNode): number =>
+    n.id === selectedNodeId
+      ? 100
+      : n.kind === 'CORE'
+        ? 90
+        : n.kind === 'GHOST'
+          ? 80
+          : n.kind === 'AUDIENCE_SEAT'
+            ? 70
+            : n.kind === 'CLAIM'
+              ? 60
+              : 40;
+  for (const n of [...graph.nodes].sort((a, b) => labelRank(b) - labelRank(a))) {
+    if (
+      n.id !== selectedNodeId &&
+      n.kind !== 'CORE' &&
+      n.kind !== 'GHOST' &&
+      n.kind !== 'AUDIENCE_SEAT' &&
+      n.kind !== 'CLAIM'
+    ) {
+      continue;
+    }
+    const pt = projectTo2D(n.position);
+    const ly = pt.y - 14;
+    const hit = placedLabels.some((p) => Math.abs(p.x - pt.x) < 112 && Math.abs(p.y - ly) < 18);
+    if (!hit || n.id === selectedNodeId || n.kind === 'CORE') {
+      visibleLabelIds.add(n.id);
+      placedLabels.push({ x: pt.x, y: ly });
+    }
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -54,6 +89,7 @@ export const Plot2D: React.FC<Plot2DProps> = ({
           {graph.edges.length} verified edges)
         </div>
         <svg
+          ref={svgRef}
           viewBox="0 0 800 500"
           role="img"
           aria-label="Understudy 2D Stage Plot showing scenario core, claims, work items, Confluence pages, people, audience seats, and verified edges"
@@ -66,9 +102,30 @@ export const Plot2D: React.FC<Plot2DProps> = ({
           }}
         >
           {/* Stage arcs */}
-          <circle cx="400" cy="250" r="105" fill="none" stroke="rgba(150,185,235,0.08)" />
-          <circle cx="400" cy="250" r="172" fill="none" stroke="rgba(150,185,235,0.06)" />
-          <circle cx="400" cy="250" r="224" fill="none" stroke="rgba(150,185,235,0.05)" />
+          <circle
+            className="plot2d-drawable"
+            cx="400"
+            cy="250"
+            r="105"
+            fill="none"
+            stroke="rgba(150,185,235,0.08)"
+          />
+          <circle
+            className="plot2d-drawable"
+            cx="400"
+            cy="250"
+            r="172"
+            fill="none"
+            stroke="rgba(150,185,235,0.06)"
+          />
+          <circle
+            className="plot2d-drawable"
+            cx="400"
+            cy="250"
+            r="224"
+            fill="none"
+            stroke="rgba(150,185,235,0.05)"
+          />
 
           {/* Edges */}
           {graph.edges.map((e) => {
@@ -80,6 +137,7 @@ export const Plot2D: React.FC<Plot2DProps> = ({
             const active = selectedNodeId === from.id || selectedNodeId === to.id;
             return (
               <line
+                className="plot2d-drawable"
                 key={e.id}
                 x1={p1.x}
                 y1={p1.y}
@@ -146,11 +204,7 @@ export const Plot2D: React.FC<Plot2DProps> = ({
                 >
                   {n.pathStepNumber ? String(n.pathStepNumber) : shapeGlyph(n)}
                 </text>
-                {(selected ||
-                  n.kind === 'CORE' ||
-                  n.kind === 'CLAIM' ||
-                  n.kind === 'AUDIENCE_SEAT' ||
-                  n.kind === 'GHOST') && (
+                {visibleLabelIds.has(n.id) && (
                   <text
                     y={-14}
                     textAnchor="middle"
@@ -158,7 +212,7 @@ export const Plot2D: React.FC<Plot2DProps> = ({
                     fill="#F3F7FC"
                     fontFamily="var(--font-ui)"
                   >
-                    {n.label.slice(0, 26)}
+                    {n.label.replace(/^\[Understudy Demo\]\s*/i, '').slice(0, 22)}
                   </text>
                 )}
               </g>

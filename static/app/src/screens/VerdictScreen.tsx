@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { useStaggerEntrance } from '../utils/motion';
 import { ArrowRight, CheckSquare, FileText, RefreshCw, ShieldAlert } from 'lucide-react';
 import { callResolver } from '../api/bridgeClient';
 import { useAppStore } from '../state/useAppStore';
@@ -26,6 +27,12 @@ export const VerdictScreen: React.FC = () => {
   } = useAppStore();
 
   const [reportNotice, setReportNotice] = useState<string | null>(null);
+  const verdictRootRef = useRef<HTMLDivElement>(null);
+  useStaggerEntrance(
+    verdictRootRef,
+    '.verdict-stagger',
+    `${workspace?.scenario.id ?? 'none'}-${workspace?.verdict.overall ?? 'none'}`,
+  );
 
   if (loading && !workspace) return <SkeletonPanel lines={6} />;
   if (!workspace) {
@@ -49,8 +56,19 @@ export const VerdictScreen: React.FC = () => {
 
   const isChecked = (entityId: string) => whatIfFixes.some((f) => f.entityId === entityId);
 
+  const axisProgress = (axis: 'truth' | 'reach' | 'continuity'): number => {
+    const counts = workspace.verdict.counts;
+    if (axis === 'truth')
+      return counts.claimsTotal > 0 ? counts.claimsHolding / counts.claimsTotal : 0;
+    if (axis === 'reach')
+      return counts.criticalRehearsalsTotal > 0
+        ? counts.criticalRehearsalsPassed / counts.criticalRehearsalsTotal
+        : 0;
+    return counts.singlePointsTotal > 0 ? counts.singlePointsCovered / counts.singlePointsTotal : 0;
+  };
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <div ref={verdictRootRef} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <section
         className={`surface-card ${hypotheticalVerdict ? 'hypothetical-surface' : activeWaiver ? 'waived-surface' : ''}`}
         aria-label="Scenario Verdict"
@@ -152,8 +170,13 @@ export const VerdictScreen: React.FC = () => {
       <section className="grid-12" aria-label="Verdict Axes">
         {workspace.explainTree.axes.map((ax) => {
           const displayedAxis = displayed.axes[ax.axis];
+          const pct = Math.round(axisProgress(ax.axis) * 100);
           return (
-            <div key={ax.axis} className="surface-card" style={{ gridColumn: 'span 4' }}>
+            <div
+              key={ax.axis}
+              className="surface-card verdict-stagger"
+              style={{ gridColumn: 'span 4' }}
+            >
               <div
                 style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
               >
@@ -171,8 +194,27 @@ export const VerdictScreen: React.FC = () => {
                 {displayedAxis.state}
               </div>
               <div
+                style={{
+                  marginBlockStart: '10px',
+                  blockSize: '5px',
+                  borderRadius: '999px',
+                  backgroundColor: 'rgba(150, 185, 235, 0.12)',
+                  overflow: 'hidden',
+                }}
+              >
+                <div
+                  style={{
+                    inlineSize: `${pct}%`,
+                    blockSize: '100%',
+                    borderRadius: '999px',
+                    backgroundColor: stateColorVar(displayedAxis.state),
+                    transition: 'inline-size 420ms var(--ease-out)',
+                  }}
+                />
+              </div>
+              <div
                 className="tabular-data"
-                style={{ color: 'var(--text-300)', marginBlockStart: '4px' }}
+                style={{ color: 'var(--text-300)', marginBlockStart: '8px' }}
               >
                 {displayedAxis.summaryCount}
               </div>

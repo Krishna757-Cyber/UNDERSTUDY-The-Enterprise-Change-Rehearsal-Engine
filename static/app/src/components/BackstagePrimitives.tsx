@@ -196,6 +196,7 @@ export function SkeletonPanel({ lines = 4 }: { lines?: number }) {
       {Array.from({ length: lines }).map((_, idx) => (
         <div
           key={idx}
+          className="skeleton-bar"
           style={{
             blockSize: idx === 0 ? '20px' : '12px',
             inlineSize: idx === 0 ? '42%' : `${78 - idx * 8}%`,

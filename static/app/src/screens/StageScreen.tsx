@@ -1,5 +1,5 @@
-import React, { Suspense, lazy, useMemo, useState } from 'react';
-import { Eye, Layers, Route as RouteIcon, Search } from 'lucide-react';
+import React, { Suspense, lazy, useMemo, useRef, useState } from 'react';
+import { Camera, Eye, Layers, RotateCw, Route as RouteIcon, Search } from 'lucide-react';
 import { callResolver } from '../api/bridgeClient';
 import { useAppStore } from '../state/useAppStore';
 import {
@@ -11,7 +11,8 @@ import {
 } from '../components/BackstagePrimitives';
 import { Plot2D } from '../three/Plot2D';
 import { buildStageGraph, type StageNode } from '../three/layout';
-import type { SignatureTransitionKind } from '../three/StageCanvas';
+import type { CameraPreset, SignatureTransitionKind } from '../three/StageCanvas';
+import { useCountUpMetric, useStaggerEntrance } from '../utils/motion';
 
 const StageCanvas = lazy(() => import('../three/StageCanvas'));
 
@@ -35,6 +36,28 @@ export const StageScreen: React.FC = () => {
   const [filterKind, setFilterKind] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [transitionCue, setTransitionCue] = useState<SignatureTransitionKind>('NONE');
+  const [cameraPreset, setCameraPreset] = useState<CameraPreset>('THREE_QUARTER');
+  const [cameraPresetNonce, setCameraPresetNonce] = useState(0);
+  const [autoOrbit, setAutoOrbit] = useState(false);
+  const stageRootRef = useRef<HTMLDivElement>(null);
+
+  const countClaims = useCountUpMetric(
+    workspace?.verdict.counts.claimsHolding ?? 0,
+    workspace?.scenario.id ?? '',
+  );
+  const countReach = useCountUpMetric(
+    workspace?.verdict.counts.criticalRehearsalsPassed ?? 0,
+    workspace?.scenario.id ?? '',
+  );
+  const countCont = useCountUpMetric(
+    workspace?.verdict.counts.singlePointsCovered ?? 0,
+    workspace?.scenario.id ?? '',
+  );
+  useStaggerEntrance(
+    stageRootRef,
+    '.stage-stagger',
+    `${workspace?.scenario.id ?? 'none'}-${selectedNodeId ?? 'none'}`,
+  );
 
   const hypIds = useMemo(() => new Set(whatIfFixes.map((f) => f.entityId)), [whatIfFixes]);
 
@@ -73,8 +96,13 @@ export const StageScreen: React.FC = () => {
   const selectedNode: StageNode | undefined = graph.nodes.find((n) => n.id === selectedNodeId);
   const qualityTier = bootstrap?.settings.qualityTier ?? 'Balanced';
 
+  const selectPreset = (preset: CameraPreset) => {
+    setCameraPreset(preset);
+    setCameraPresetNonce((n) => n + 1);
+  };
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <div ref={stageRootRef} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div
         className="surface-card"
         style={{
@@ -175,19 +203,95 @@ export const StageScreen: React.FC = () => {
       </div>
 
       <div className="grid-12" style={{ alignItems: 'stretch' }}>
-        <div style={{ gridColumn: 'span 8', minBlockSize: '440px' }} className="surface-card">
+        <div
+          style={{
+            gridColumn: 'span 8',
+            minBlockSize: '440px',
+            position: 'relative',
+            overflow: 'hidden',
+          }}
+          className="surface-card"
+        >
           {plotMode === '3d' ? (
-            <Suspense fallback={<SkeletonPanel lines={5} />}>
-              <StageCanvas
-                graph={graph}
-                verdictOverall={effectiveOverall}
-                qualityTier={qualityTier}
-                selectedNodeId={selectedNodeId}
-                highlightPathToGo={highlightPathToGo}
-                transitionCue={transitionCue}
-                onSelectNode={(n) => setSelectedNodeId(n?.id ?? null)}
-              />
-            </Suspense>
+            <div style={{ position: 'relative', inlineSize: '100%', blockSize: '100%' }}>
+              <Suspense fallback={<SkeletonPanel lines={5} />}>
+                <StageCanvas
+                  graph={graph}
+                  verdictOverall={effectiveOverall}
+                  qualityTier={qualityTier}
+                  selectedNodeId={selectedNodeId}
+                  highlightPathToGo={highlightPathToGo}
+                  transitionCue={transitionCue}
+                  cameraPreset={cameraPreset}
+                  cameraPresetNonce={cameraPresetNonce}
+                  autoOrbit={autoOrbit}
+                  onSelectNode={(n) => setSelectedNodeId(n?.id ?? null)}
+                />
+              </Suspense>
+
+              {/* Bottom-left Camera & Auto-Orbit HUD */}
+              <div
+                className="stage-hud-bar"
+                role="toolbar"
+                aria-label="3D Stage Camera Controls"
+                style={{
+                  position: 'absolute',
+                  insetBlockEnd: '12px',
+                  insetInlineStart: '12px',
+                  zIndex: 8,
+                  flexWrap: 'wrap',
+                }}
+              >
+                {(
+                  [
+                    ['THREE_QUARTER', '3/4 Stage'],
+                    ['FRONT_HOUSE', 'House'],
+                    ['TOP_PLOT', 'Top'],
+                    ['DAIS_CLOSE', 'Dais'],
+                  ] as const
+                ).map(([preset, label]) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    className={`stage-hud-btn ${cameraPreset === preset ? 'is-active' : ''}`}
+                    onClick={() => selectPreset(preset)}
+                    aria-pressed={cameraPreset === preset}
+                  >
+                    <Camera size={11} aria-hidden="true" />
+                    {label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className={`stage-hud-btn ${autoOrbit ? 'is-active' : ''}`}
+                  onClick={() => setAutoOrbit(!autoOrbit)}
+                  aria-pressed={autoOrbit}
+                >
+                  <RotateCw size={11} aria-hidden="true" />
+                  Orbit
+                </button>
+              </div>
+
+              {/* Bottom-right Non-Color Geometric Legend */}
+              <div
+                aria-hidden="true"
+                className="overlay-glass"
+                style={{
+                  position: 'absolute',
+                  insetBlockStart: '10px',
+                  insetInlineEnd: '12px',
+                  zIndex: 8,
+                  padding: '4px 10px',
+                  borderRadius: '10px',
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: '10px',
+                  color: 'var(--text-300)',
+                  letterSpacing: '0.03em',
+                }}
+              >
+                ⬡ Core · ◆ Claim · ■ Work · ▭ Page · ◉ Seat · ◇ Gap
+              </div>
+            </div>
           ) : (
             <Plot2D
               graph={graph}
@@ -266,17 +370,16 @@ export const StageScreen: React.FC = () => {
               <div
                 style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '8px' }}
               >
-                <div className="tabular-data">
-                  Truth: {workspace.verdict.counts.claimsHolding} of{' '}
-                  {workspace.verdict.counts.claimsTotal} claims holding
+                <div className="tabular-data stage-stagger">
+                  Truth: {countClaims} of {workspace.verdict.counts.claimsTotal} claims holding
                 </div>
-                <div className="tabular-data">
-                  Reach: {workspace.verdict.counts.criticalRehearsalsPassed} of{' '}
-                  {workspace.verdict.counts.criticalRehearsalsTotal} critical rehearsals passed
+                <div className="tabular-data stage-stagger">
+                  Reach: {countReach} of {workspace.verdict.counts.criticalRehearsalsTotal} critical
+                  rehearsals passed
                 </div>
-                <div className="tabular-data">
-                  Continuity: {workspace.verdict.counts.singlePointsCovered} of{' '}
-                  {workspace.verdict.counts.singlePointsTotal} footprint covered
+                <div className="tabular-data stage-stagger">
+                  Continuity: {countCont} of {workspace.verdict.counts.singlePointsTotal} footprint
+                  covered
                 </div>
               </div>
               <button type="button" className="btn btn-primary" onClick={() => setRoute('verdict')}>

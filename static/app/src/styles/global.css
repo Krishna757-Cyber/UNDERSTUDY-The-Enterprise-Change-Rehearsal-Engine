@@ -60,6 +60,7 @@ body,
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior: contain;
   padding-inline: var(--space-6);
   padding-block: var(--space-4);
   scroll-behavior: smooth;
@@ -116,8 +117,11 @@ body,
 
 .surface-card {
   background-color: var(--ink-850);
-  border: 1px solid rgba(150, 185, 235, 0.12);
-  border-radius: var(--radius-md);
+  border: 1px solid rgba(150, 185, 235, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 8px 24px rgba(2, 4, 10, 0.35);
+  border-radius: var(--radius-lg);
   padding: var(--space-4);
 }
 
@@ -125,8 +129,53 @@ body,
   background-color: var(--glass-bg);
   backdrop-filter: blur(18px);
   border: 1px solid var(--glass-border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 12px 32px rgba(2, 5, 12, 0.45);
   border-radius: var(--radius-lg);
+  overscroll-behavior: contain;
+}
+
+.stage-hud-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background-color: rgba(8, 12, 20, 0.78);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(150, 185, 235, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 8px 20px rgba(2, 4, 10, 0.48);
+}
+
+.stage-hud-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--text-300);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 5px 9px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition-property: transform, background-color, border-color, color;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.stage-hud-btn.is-active {
+  background-color: rgba(54, 217, 255, 0.16);
+  border-color: rgba(54, 217, 255, 0.5);
+  color: var(--text-100);
+}
+
+.stage-hud-btn:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .waived-surface {
@@ -159,14 +208,14 @@ body,
   padding-inline: 14px;
   padding-block: 8px;
   cursor: pointer;
-  transition:
-    background-color var(--dur-120) var(--ease-out),
-    border-color var(--dur-120) var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+  transition-property: transform, background-color, border-color, box-shadow;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
 }
 
-.btn:hover:not(:disabled) {
-  background-color: var(--ink-700);
-  border-color: rgba(150, 185, 235, 0.36);
+.btn:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .btn:disabled {
@@ -180,13 +229,69 @@ body,
   color: var(--text-100);
 }
 
-.btn-primary:hover:not(:disabled) {
-  background-color: rgba(54, 217, 255, 0.24);
-}
-
 .btn-danger {
   background-color: rgba(255, 83, 100, 0.14);
   border-color: rgba(255, 83, 100, 0.55);
+}
+
+.nav-rail-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 10px;
+  padding-block: 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  text-align: start;
+  -webkit-tap-highlight-color: transparent;
+  transition-property: transform, background-color, border-color, color;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-out);
+}
+
+.nav-rail-btn:active {
+  transform: scale(0.96);
+}
+
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    background-color: var(--ink-700);
+    border-color: rgba(150, 185, 235, 0.36);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background-color: rgba(54, 217, 255, 0.24);
+  }
+  .stage-hud-btn:hover:not(.is-active) {
+    background-color: rgba(150, 185, 235, 0.1);
+    color: var(--text-100);
+  }
+  .nav-rail-btn:hover {
+    background-color: rgba(150, 185, 235, 0.08);
+    color: var(--text-100);
+  }
+}
+
+@keyframes backstageShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-bar {
+    background: linear-gradient(
+      90deg,
+      var(--ink-700) 0%,
+      rgba(54, 217, 255, 0.14) 50%,
+      var(--ink-700) 100%
+    );
+    background-size: 200% 100%;
+    animation: backstageShimmer 1.8s infinite linear;
+  }
 }
 
 :focus-visible {

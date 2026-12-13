@@ -143,20 +143,12 @@ export const App: React.FC = () => {
               onClick={() => setRoute(item.route)}
               aria-current={active ? 'page' : undefined}
               title={item.label}
+              className="nav-rail-btn"
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                paddingInline: '10px',
-                paddingBlock: '8px',
-                borderRadius: '10px',
                 border: active ? '1px solid rgba(54,217,255,0.45)' : '1px solid transparent',
                 backgroundColor: active ? 'rgba(54,217,255,0.12)' : 'transparent',
                 color: active ? 'var(--text-100)' : 'var(--text-300)',
-                cursor: 'pointer',
-                fontSize: '13px',
                 fontWeight: active ? 600 : 500,
-                textAlign: 'start',
               }}
             >
               <Icon size={16} aria-hidden="true" />
