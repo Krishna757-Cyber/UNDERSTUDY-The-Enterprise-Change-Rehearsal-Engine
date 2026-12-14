@@ -59,6 +59,70 @@ const NAV_ITEMS: Array<{
   { route: 'story', label: STRINGS.nav.story, icon: Film },
 ];
 
+interface ScreenBoundaryProps {
+  routeKey: string;
+  onFallback2D: () => void;
+  children: React.ReactNode;
+}
+
+interface ScreenBoundaryState {
+  errorMessage: string | null;
+}
+
+class ScreenErrorBoundary extends React.Component<ScreenBoundaryProps, ScreenBoundaryState> {
+  state: ScreenBoundaryState = { errorMessage: null };
+
+  static getDerivedStateFromError(error: Error): ScreenBoundaryState {
+    return { errorMessage: error.message || 'Unexpected render error' };
+  }
+
+  componentDidUpdate(prevProps: ScreenBoundaryProps): void {
+    if (prevProps.routeKey !== this.props.routeKey && this.state.errorMessage) {
+      this.setState({ errorMessage: null });
+    }
+  }
+
+  render(): React.ReactNode {
+    if (this.state.errorMessage) {
+      return (
+        <div
+          className="surface-card"
+          role="alert"
+          style={{ maxInlineSize: '640px', margin: '24px auto' }}
+        >
+          <div className="cue-label" style={{ color: '#FF5364' }}>
+            RENDER RECOVERY
+          </div>
+          <h2 style={{ margin: '8px 0 6px', fontSize: '18px' }}>Screen interrupted</h2>
+          <p style={{ margin: '0 0 14px', fontSize: '13px', color: 'var(--text-300)' }}>
+            {this.state.errorMessage}
+          </p>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => this.setState({ errorMessage: null })}
+            >
+              Retry Screen
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                this.props.onFallback2D();
+                this.setState({ errorMessage: null });
+              }}
+            >
+              Switch to 2D Plot
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export const App: React.FC = () => {
   const {
     route,
@@ -79,6 +143,7 @@ export const App: React.FC = () => {
     clearError,
     liveAnnouncement,
     hypotheticalVerdict,
+    setPlotMode,
   } = useAppStore();
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -511,17 +576,19 @@ export const App: React.FC = () => {
         )}
 
         <main className="app-scroll-container">
-          {route === 'stage' && <StageScreen />}
-          {route === 'verdict' && <VerdictScreen />}
-          {route === 'scenarios' && <ScenariosScreen />}
-          {route === 'truth' && <TruthScreen />}
-          {route === 'reach' && <ReachScreen />}
-          {route === 'replay' && <ReplayScreen />}
-          {route === 'continuity' && <ContinuityScreen />}
-          {route === 'repairs' && <RepairsScreen />}
-          {route === 'stage-manager' && <StageManagerConsoleScreen />}
-          {route === 'settings' && <SettingsScreen />}
-          {route === 'story' && <StoryModeScreen />}
+          <ScreenErrorBoundary routeKey={route} onFallback2D={() => setPlotMode('2d')}>
+            {route === 'stage' && <StageScreen />}
+            {route === 'verdict' && <VerdictScreen />}
+            {route === 'scenarios' && <ScenariosScreen />}
+            {route === 'truth' && <TruthScreen />}
+            {route === 'reach' && <ReachScreen />}
+            {route === 'replay' && <ReplayScreen />}
+            {route === 'continuity' && <ContinuityScreen />}
+            {route === 'repairs' && <RepairsScreen />}
+            {route === 'stage-manager' && <StageManagerConsoleScreen />}
+            {route === 'settings' && <SettingsScreen />}
+            {route === 'story' && <StoryModeScreen />}
+          </ScreenErrorBoundary>
         </main>
       </div>
 

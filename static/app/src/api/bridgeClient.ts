@@ -47,7 +47,14 @@ export async function callResolver<T>(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ functionKey, payload: payload ?? {} }),
       });
-      raw = await resp.json();
+      const text = await resp.text();
+      try {
+        raw = JSON.parse(text);
+      } catch {
+        throw new Error(
+          `Resolver ${functionKey} returned HTTP ${resp.status}: ${text.slice(0, 120) || resp.statusText}`,
+        );
+      }
     } else {
       const { invoke } = await import('@forge/bridge');
       raw = await invoke<ResolverResponse<T>>(functionKey, payload);
