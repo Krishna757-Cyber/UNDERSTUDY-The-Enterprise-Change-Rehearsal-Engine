@@ -24,6 +24,14 @@ function isLocalhostDevServer(): boolean {
   );
 }
 
+function isStandaloneWebPreview(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    window.self === window.top &&
+    !window.location.search.includes('xdm_e=')
+  );
+}
+
 export async function callResolver<T>(
   functionKey: string,
   payload?: Record<string, unknown>,
@@ -32,8 +40,9 @@ export async function callResolver<T>(
     let raw: unknown;
     if (customTransport) {
       raw = await customTransport(functionKey, payload);
-    } else if (isLocalhostDevServer()) {
-      const resp = await fetch('/__local_resolver', {
+    } else if (isLocalhostDevServer() || isStandaloneWebPreview()) {
+      const endpoint = isLocalhostDevServer() ? '/__local_resolver' : '/api/local-resolver';
+      const resp = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ functionKey, payload: payload ?? {} }),
