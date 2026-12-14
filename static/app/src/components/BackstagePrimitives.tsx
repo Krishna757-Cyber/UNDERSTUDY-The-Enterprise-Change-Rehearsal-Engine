@@ -133,7 +133,7 @@ export function UnderstudyBrandMark() {
         alt=""
         style={{
           display: 'block',
-          blockSize: '34px',
+          blockSize: '42px',
           inlineSize: 'auto',
           objectFit: 'contain',
         }}
