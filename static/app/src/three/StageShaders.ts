@@ -102,13 +102,13 @@ export const STAGE_FLOOR_FRAGMENT = `
 
     // Golden-amber outer House & inner Dais arcs (bright enough to trigger delicate selective bloom)
     color += goldCol * (
-      rHouseLine * 1.12 * arcModA +
-      rHouseCorona * 0.22 * arcModA +
-      rWorkLine * 0.68 * arcModB +
-      rWorkCorona * 0.14 * arcModB +
-      rDaisLine * 0.95 +
-      rClaimLine * 0.38 +
-      sectorSpoke * 0.14
+      rHouseLine * 1.24 * arcModA +
+      rHouseCorona * 0.26 * arcModA +
+      rWorkLine * 0.82 * arcModB +
+      rWorkCorona * 0.18 * arcModB +
+      rDaisLine * 1.18 +
+      rClaimLine * 0.48 +
+      sectorSpoke * 0.18
     );
 
     // Electric cyan inner Dais blueprint rings, Work ring fill, and azimuth spokes
@@ -475,5 +475,46 @@ export const GHOST_SCANLINE_FRAGMENT = `
     float rim = pow(clamp(1.0 - abs(dot(normalize(vNormal), normalize(vViewDir))), 0.0001, 1.0), 1.75);
     float alpha = (0.14 + 0.26 * scan + 0.34 * rim) * breath;
     gl_FragColor = vec4(uColor, clamp(alpha, 0.06, 0.66));
+  }
+`;
+
+export const CORE_ORB_VERTEX = `
+  varying vec3 vNormalDir;
+  varying vec3 vViewDir;
+  varying vec3 vLocalPos;
+  void main() {
+    vLocalPos = position;
+    vNormalDir = normalize(normalMatrix * normal);
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vViewDir = normalize(-mvPos.xyz);
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+export const CORE_ORB_FRAGMENT = `
+  uniform float uTime;
+  uniform vec3 uStateColor;
+  varying vec3 vNormalDir;
+  varying vec3 vViewDir;
+  varying vec3 vLocalPos;
+
+  void main() {
+    vec3 N = normalize(vNormalDir);
+    vec3 V = normalize(vViewDir);
+    float fresnel = pow(clamp(1.0 - max(dot(N, V), 0.0), 0.0001, 1.0), 2.1);
+
+    // Multi-frequency turbulent plasma ribbons over sphere
+    float p1 = sin(vLocalPos.x * 6.5 + uTime * 1.8) * cos(vLocalPos.y * 5.8 - uTime * 1.4);
+    float p2 = sin(vLocalPos.z * 7.2 - uTime * 2.1) * cos(vLocalPos.x * 4.5 + uTime * 1.1);
+    float swirl = 0.5 + 0.5 * sin((p1 + p2) * 3.2 + uTime * 1.3);
+
+    vec3 hotCore = mix(vec3(1.0, 0.58, 0.16), uStateColor, 0.35);
+    vec3 magentaArc = vec3(0.95, 0.28, 0.88);
+    vec3 cyanRim = vec3(0.24, 0.86, 1.0);
+
+    vec3 col = mix(magentaArc * 0.95, hotCore * 1.35, swirl);
+    col = mix(col, cyanRim * 1.45, fresnel * 0.72);
+    float corePulse = 1.05 + 0.22 * sin(uTime * 2.6 + p1 * 2.0);
+    gl_FragColor = vec4(col * corePulse, 1.0);
   }
 `;

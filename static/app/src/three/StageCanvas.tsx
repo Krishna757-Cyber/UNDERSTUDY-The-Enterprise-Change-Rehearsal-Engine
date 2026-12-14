@@ -356,6 +356,10 @@ function StageSceneContent({
         const xPct = Math.min(97 - halfW, Math.max(halfW + 3, (projVec.x * 0.5 + 0.5) * 100));
         let yPct = Math.min(82, Math.max(14, (-projVec.y * 0.5 + 0.5) * 100));
         const isPriority = n.id === selectedNodeId || n.id === hoveredId || n.kind === 'CORE';
+        if (inStory && n.kind === 'CORE' && n.id !== selectedNodeId && n.id !== hoveredId) {
+          el.style.opacity = '0';
+          continue;
+        }
         // Only mask non-priority labels inside the Story Mode card bounds so the Core and bottom seats stay visible
         const cueRightPct = window.innerWidth < 1360 ? 44 : 40;
         if (inStory && !isPriority && xPct - halfW < cueRightPct && yPct > 44 && yPct < 92) {
@@ -676,10 +680,11 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
                   borderColor: accentHex,
                   borderRadius: '999px',
                   padding: '4px 12px 4px 7px',
-                  color: '#F3F7FC',
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '10.5px',
-                  letterSpacing: '0.02em',
+                  color: '#FFFFFF',
+                  fontFamily: 'var(--font-ui)',
+                  fontSize: '11.5px',
+                  fontWeight: 600,
+                  letterSpacing: '0.01em',
                   whiteSpace: 'nowrap',
                   boxShadow: `0 0 26px ${accentHex}84, inset 0 1px 0 rgba(255,255,255,0.34)`,
                   transition: 'border-color 150ms ease, box-shadow 150ms ease',
@@ -721,9 +726,18 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
               <div
                 style={{
                   inlineSize: '1.5px',
-                  blockSize: n.kind === 'CORE' ? '16px' : '11px',
-                  background: `linear-gradient(180deg, ${accentHex}cc, rgba(5, 7, 12, 0))`,
-                  boxShadow: `0 0 6px ${accentHex}66`,
+                  blockSize: n.kind === 'CORE' ? '16px' : '12px',
+                  background: `linear-gradient(180deg, ${accentHex}, ${accentHex}33)`,
+                  boxShadow: `0 0 6px ${accentHex}88`,
+                }}
+              />
+              <span
+                style={{
+                  inlineSize: '5px',
+                  blockSize: '5px',
+                  borderRadius: '50%',
+                  backgroundColor: accentHex,
+                  boxShadow: `0 0 8px ${accentHex}`,
                 }}
               />
             </div>

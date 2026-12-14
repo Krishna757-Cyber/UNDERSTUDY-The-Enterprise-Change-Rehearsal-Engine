@@ -902,7 +902,7 @@ export const StageArchitecture: React.FC<{
               <meshStandardMaterial
                 color="#36D9FF"
                 emissive="#36D9FF"
-                emissiveIntensity={1.25}
+                emissiveIntensity={1.85}
                 metalness={0.84}
                 roughness={0.22}
               />

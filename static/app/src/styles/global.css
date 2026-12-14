@@ -167,8 +167,11 @@ body,
   inline-size: 30px;
   block-size: 30px;
   border-radius: 9px;
-  border: 1px solid rgba(145, 180, 245, 0.26);
-  background: rgba(13, 19, 38, 0.85);
+  border: 1px solid rgba(167, 139, 250, 0.44);
+  background: linear-gradient(135deg, rgba(22, 27, 62, 0.86), rgba(10, 14, 34, 0.9));
+  box-shadow:
+    0 0 12px rgba(139, 92, 246, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
   color: #cbd5e1;
   cursor: pointer;
   transition:
@@ -190,11 +193,15 @@ body,
 }
 
 .cosmic-sandbox-banner {
+  position: relative;
+  overflow: hidden;
   margin: 10px 20px 0;
   padding: 5px 14px;
   border-radius: 12px;
   border: 1px solid rgba(56, 189, 248, 0.56);
-  background: linear-gradient(90deg, rgba(13, 25, 56, 0.86), rgba(10, 18, 42, 0.78));
+  background:
+    radial-gradient(circle at 92% 70%, rgba(56, 189, 248, 0.26), transparent 36%),
+    linear-gradient(90deg, rgba(13, 25, 56, 0.88), rgba(10, 18, 42, 0.82));
   box-shadow:
     0 0 26px rgba(56, 189, 248, 0.22),
     inset 0 1px 0 rgba(255, 255, 255, 0.14);
@@ -240,14 +247,22 @@ body,
   min-block-size: 325px;
   margin-inline: 16px;
   margin-block-start: 10px;
-  border-radius: 16px;
+  border-radius: 18px;
   overflow: hidden;
-  border: 1.5px solid rgba(139, 128, 255, 0.68);
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(#05070c, #05070c) padding-box,
+    linear-gradient(
+        135deg,
+        rgba(56, 217, 255, 0.82) 0%,
+        rgba(168, 85, 247, 0.76) 50%,
+        rgba(232, 121, 249, 0.72) 100%
+      )
+      border-box;
   box-shadow:
-    0 0 32px rgba(54, 217, 255, 0.16),
-    0 0 54px rgba(139, 92, 246, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  background-color: #05070c;
+    0 0 36px rgba(54, 217, 255, 0.18),
+    0 0 58px rgba(168, 85, 247, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .app-main {
@@ -446,15 +461,23 @@ body,
 }
 
 .story-cue-card {
-  background: linear-gradient(135deg, rgba(22, 26, 64, 0.84), rgba(8, 12, 28, 0.9));
+  background:
+    linear-gradient(135deg, rgba(20, 20, 58, 0.68), rgba(7, 10, 26, 0.78)) padding-box,
+    linear-gradient(
+        135deg,
+        rgba(232, 121, 249, 0.88) 0%,
+        rgba(139, 92, 246, 0.65) 48%,
+        rgba(56, 217, 255, 0.82) 100%
+      )
+      border-box;
   backdrop-filter: blur(18px);
-  border: 1.5px solid rgba(154, 114, 255, 0.64);
+  border: 1.5px solid transparent;
   border-radius: 16px;
   box-shadow:
-    -8px 8px 34px rgba(192, 132, 252, 0.36),
-    8px -4px 28px rgba(56, 189, 248, 0.24),
+    -8px 6px 34px rgba(217, 70, 239, 0.28),
+    8px -4px 28px rgba(54, 217, 255, 0.2),
     0 18px 42px rgba(2, 5, 14, 0.72),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
   overscroll-behavior: contain;
 }
 
@@ -485,7 +508,7 @@ body,
   border-radius: 14px;
   background: linear-gradient(135deg, rgba(16, 23, 46, 0.88), rgba(8, 12, 26, 0.92));
   backdrop-filter: blur(14px);
-  border: 1px solid rgba(140, 175, 245, 0.24);
+  border: 1px solid rgba(139, 92, 246, 0.36);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 8px 20px rgba(2, 5, 14, 0.45);
@@ -846,6 +869,12 @@ body,
 }
 
 @media (hover: hover) {
+  .telemetry-card:hover {
+    border-color: rgba(54, 217, 255, 0.56);
+    box-shadow:
+      0 0 18px rgba(54, 217, 255, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
   .btn-aurora-pill:hover:not(:disabled) {
     box-shadow:
       0 0 36px rgba(168, 85, 247, 0.72),

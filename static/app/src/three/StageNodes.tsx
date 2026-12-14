@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { StageNode, stateColorHex } from './layout';
 import {
   FLOOR_GLOW_PAD_FRAGMENT,
+  CORE_ORB_FRAGMENT,
+  CORE_ORB_VERTEX,
   FLOOR_GLOW_PAD_VERTEX,
   GHOST_SCANLINE_FRAGMENT,
   GHOST_SCANLINE_VERTEX,
@@ -80,8 +82,15 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
   const sonarRef = useRef<THREE.Mesh>(null);
   const beaconMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const ghostMatRef = useRef<THREE.ShaderMaterial>(null);
+  const coreOrbMatRef = useRef<THREE.ShaderMaterial>(null);
 
-  const colorHex = stateColorHex(node.state);
+  const pillarPalette = ['#F59E0B', '#A855F7', '#36D9FF'] as const;
+  const colorHex =
+    node.kind === 'WORK_ITEM' && node.state === 'INSUFFICIENT'
+      ? pillarPalette[
+          Math.abs(Math.round(node.position[0] * 10 + node.position[2] * 7)) % pillarPalette.length
+        ]!
+      : stateColorHex(node.state);
   const baseOpacity = dimmed ? 0.24 : 1;
   const emissiveBoost = selected || hovered ? 1.7 : node.state === 'HOLD' ? 1.15 : 0.8;
   const floorOffsetY = -node.position[1];
@@ -99,6 +108,14 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
     return h / 100;
   }, [node.id]);
 
+  const coreOrbUniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uStateColor: { value: new THREE.Color('#FF5364') },
+    }),
+    [],
+  );
+
   const ghostUniforms = useMemo(
     () => ({
       uTime: { value: 0 },
@@ -113,6 +130,12 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
 
     if (ghostMatRef.current?.uniforms.uTime) {
       ghostMatRef.current.uniforms.uTime.value = t;
+    }
+    if (coreOrbMatRef.current) {
+      if (coreOrbMatRef.current.uniforms.uTime) {
+        coreOrbMatRef.current.uniforms.uTime.value = t;
+      }
+      coreOrbMatRef.current.uniforms.uStateColor?.value.set(colorHex);
     }
 
     if (groupRef.current) {
@@ -254,17 +277,19 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
             <meshBasicMaterial color="#36D9FF" transparent opacity={0.45 * baseOpacity} />
           </mesh>
           <group ref={floatBodyRef}>
+            <FloorGlowPad
+              y={-0.78}
+              radius={1.9}
+              colorHex={colorHex}
+              intensity={dimmed ? 0.25 : 1.55}
+            />
             <mesh castShadow>
-              <sphereGeometry args={[0.44, 24, 24]} />
-              <meshPhysicalMaterial
-                ref={beaconMatRef}
-                color={colorHex}
-                emissive={colorHex}
-                emissiveIntensity={emissiveBoost * 1.9}
-                roughness={0.12}
-                metalness={0.35}
-                clearcoat={0.95}
-                clearcoatRoughness={0.08}
+              <sphereGeometry args={[0.5, 32, 32]} />
+              <shaderMaterial
+                ref={coreOrbMatRef}
+                vertexShader={CORE_ORB_VERTEX}
+                fragmentShader={CORE_ORB_FRAGMENT}
+                uniforms={coreOrbUniforms}
                 transparent={dimmed}
                 opacity={baseOpacity}
               />
@@ -275,7 +300,7 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
                 color="#F5D0FE"
                 wireframe
                 transparent
-                opacity={0.56 * baseOpacity}
+                opacity={0.34 * baseOpacity}
               />
             </mesh>
             <mesh>
@@ -284,7 +309,7 @@ export const StageNodeView: React.FC<StageNodeViewProps> = ({
                 color="#36D9FF"
                 wireframe
                 transparent
-                opacity={0.16 * baseOpacity}
+                opacity={0.1 * baseOpacity}
               />
             </mesh>
             <mesh ref={spinARef} rotation={[0.45, 0.2, 0]}>
