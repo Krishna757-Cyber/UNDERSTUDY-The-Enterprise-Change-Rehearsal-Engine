@@ -74,10 +74,12 @@ body,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 34px;
   block-size: 34px;
+  inline-size: auto;
   background: transparent;
-  filter: drop-shadow(0 0 12px rgba(192, 132, 252, 0.72));
+  border: none;
+  border-radius: 0;
+  filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.52));
   flex-shrink: 0;
 }
 

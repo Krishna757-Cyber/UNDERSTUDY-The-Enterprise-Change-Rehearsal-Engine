@@ -18,6 +18,7 @@ import {
 import type { CapabilityState, SourceRef, VerdictOverall, Waiver } from '../api/types';
 import { STRINGS } from '../i18n/en';
 import cosmicShellBgUrl from '../assets/cosmic-shell-bg.webp';
+import understudyLogoUrl from '../assets/understudy-logo.webp';
 
 export function stateColorVar(
   state: VerdictOverall | 'PASS' | 'REVIEW' | 'HOLD' | 'NOT_ASSESSED',
@@ -127,41 +128,16 @@ export function CosmicShellBackdrop() {
 export function UnderstudyBrandMark() {
   return (
     <div className="cosmic-brand-mark" aria-hidden="true">
-      <svg width="32" height="32" viewBox="0 0 28 28" fill="none">
-        <defs>
-          <linearGradient
-            id="usPrismGrad"
-            x1="2"
-            y1="3"
-            x2="26"
-            y2="24"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stopColor="#F0ABFC" />
-            <stop offset="48%" stopColor="#A855F7" />
-            <stop offset="100%" stopColor="#38BDF8" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M14 2.5L25.5 23H2.5L14 2.5Z"
-          stroke="url(#usPrismGrad)"
-          strokeWidth="2.1"
-          strokeLinejoin="round"
-          fill="rgba(139, 92, 246, 0.14)"
-        />
-        <path
-          d="M14 7.5L21 20H7L14 7.5Z"
-          stroke="#E9D5FF"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M14 12.2L17 17.5H11L14 12.2Z"
-          stroke="#67E8F9"
-          strokeWidth="1.4"
-          strokeLinejoin="round"
-        />
-      </svg>
+      <img
+        src={understudyLogoUrl}
+        alt=""
+        style={{
+          display: 'block',
+          blockSize: '34px',
+          inlineSize: 'auto',
+          objectFit: 'contain',
+        }}
+      />
     </div>
   );
 }
