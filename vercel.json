@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm install && npm --prefix static/app install && npm --prefix static/issue-panel install",
   "buildCommand": "npm run build:ui",
   "outputDirectory": "static/app/build",
   "rewrites": [
