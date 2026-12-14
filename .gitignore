@@ -11,4 +11,4 @@ coverage/
 .vercel/
 
 .vercel
-api/*.cjs
+api/local-resolver.js

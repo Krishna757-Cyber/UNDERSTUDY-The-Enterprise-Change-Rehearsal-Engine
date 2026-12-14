@@ -11,7 +11,7 @@ export default tseslint.config(
       'static/**/node_modules/**',
       'coverage/**',
       'trailer/**',
-      'api/*.cjs',
+      'api/local-resolver.js',
     ],
   },
   js.configs.recommended,
