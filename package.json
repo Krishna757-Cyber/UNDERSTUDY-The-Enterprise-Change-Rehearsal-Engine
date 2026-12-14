@@ -24,7 +24,8 @@
     "benchmark:offline": "tsx scripts/runOfflineBenchmark.ts",
     "audit:ui": "npm --prefix static/app run test && npm --prefix static/issue-panel run typecheck",
     "check:all": "npm run typecheck && npm run lint && npm run forge:lint && npm run test && npm run build",
-    "verify": "npm run check:all && npm run audit:ui"
+    "verify": "npm run check:all && npm run audit:ui",
+    "build:vercel": "esbuild src/sandbox/vercelHandler.ts --bundle --platform=node --format=cjs --outfile=api/local-resolver.cjs"
   },
   "dependencies": {
     "@forge/api": "^8.6.0",
@@ -38,10 +39,11 @@
   "devDependencies": {
     "@forge/lint": "^6.4.2",
     "@forge/manifest": "^13.10.0",
+    "@types/js-yaml": "^4.0.9",
     "@types/node": "^22.15.0",
+    "esbuild": "^0.28.2",
     "eslint": "^9.39.0",
     "js-yaml": "^4.1.0",
-    "@types/js-yaml": "^4.0.9",
     "prettier": "^3.5.3",
     "tsx": "^4.19.3",
     "typescript": "~5.9.3",

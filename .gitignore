@@ -9,3 +9,6 @@ coverage/
 *.log
 .DS_Store
 .vercel/
+
+.vercel
+api/*.cjs

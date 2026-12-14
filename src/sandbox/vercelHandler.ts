@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { createLocalSandboxDispatcher, type LocalSandboxDispatcher } from '../src/sandbox/localHarness';
+import { createLocalSandboxDispatcher, type LocalSandboxDispatcher } from './localHarness';
 
 let cachedDispatcherPromise: Promise<LocalSandboxDispatcher> | null = null;
 
@@ -17,7 +17,12 @@ export default async function handler(
   if (req.method !== 'POST') {
     res.statusCode = 405;
     res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ ok: false, error: { code: 'METHOD_NOT_ALLOWED', message: 'Use POST', retryable: false } }));
+    res.end(
+      JSON.stringify({
+        ok: false,
+        error: { code: 'METHOD_NOT_ALLOWED', message: 'Use POST', retryable: false },
+      }),
+    );
     return;
   }
 
@@ -26,7 +31,10 @@ export default async function handler(
     if (req.body && typeof req.body === 'object') {
       parsed = req.body as { functionKey?: string; payload?: Record<string, unknown> };
     } else if (typeof req.body === 'string') {
-      parsed = JSON.parse(req.body || '{}') as { functionKey?: string; payload?: Record<string, unknown> };
+      parsed = JSON.parse(req.body || '{}') as {
+        functionKey?: string;
+        payload?: Record<string, unknown>;
+      };
     } else {
       const chunks: Buffer[] = [];
       for await (const c of req) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(String(c)));
