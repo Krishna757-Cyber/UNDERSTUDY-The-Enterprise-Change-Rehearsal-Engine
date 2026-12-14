@@ -27,6 +27,7 @@ html,
 body,
 #root {
   block-size: 100%;
+  block-size: 100dvh;
   inline-size: 100%;
   margin: 0;
   padding: 0;
@@ -43,6 +44,7 @@ body,
   display: grid;
   grid-template-columns: auto 1fr;
   block-size: 100%;
+  block-size: 100dvh;
   inline-size: 100%;
   position: relative;
   background: var(--ink-950);
@@ -279,6 +281,8 @@ body,
 }
 
 .app-scroll-container {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
@@ -972,4 +976,109 @@ body,
   background-color: #48d9a0;
   border: 1.5px solid #05070c;
   box-shadow: 0 0 8px rgba(72, 217, 160, 0.85);
+}
+
+/* Responsive & Mobile Compatibility */
+.mobile-menu-trigger {
+  display: none;
+}
+
+.mobile-nav-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(5, 7, 12, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+@media (max-width: 960px) {
+  .grid-12 > * {
+    grid-column: 1 / -1 !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+  .mobile-menu-trigger {
+    display: inline-flex;
+  }
+  .cosmic-nav-rail {
+    position: fixed !important;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: min(272px, 84vw) !important;
+    z-index: 60 !important;
+    background: linear-gradient(
+      180deg,
+      rgba(8, 11, 24, 0.97) 0%,
+      rgba(5, 7, 16, 0.98) 100%
+    ) !important;
+    transform: translateX(-104%);
+    transition: transform 220ms var(--ease-out) !important;
+  }
+  .cosmic-nav-rail.is-mobile-open {
+    transform: translateX(0);
+    box-shadow: 16px 0 48px rgba(0, 0, 0, 0.75);
+  }
+  .cosmic-top-header {
+    padding: 10px 12px !important;
+    gap: 8px !important;
+  }
+  .cosmic-sandbox-banner {
+    margin: 8px 12px 0;
+    padding: 8px 10px;
+  }
+  .cosmic-select {
+    max-inline-size: 100%;
+    min-inline-size: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-scroll-container {
+    padding: 12px !important;
+  }
+  .surface-card {
+    padding: 12px;
+    border-radius: 12px;
+  }
+  .stage-canvas-card {
+    min-block-size: 300px !important;
+    block-size: clamp(290px, 48dvh, 380px);
+  }
+  .stage-hud-bar {
+    inset-inline: 8px !important;
+    inset-block-end: 8px !important;
+    gap: 4px !important;
+    padding: 4px 6px !important;
+  }
+  .stage-legend-bar {
+    inset-inline: 8px !important;
+    inset-block-start: 8px !important;
+    flex-wrap: wrap;
+    max-inline-size: calc(100% - 16px);
+  }
+  .telemetry-dock {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cosmic-viewport-frame {
+    margin-inline: 10px;
+    block-size: clamp(230px, 42dvh, 350px);
+    min-block-size: 230px;
+  }
+  .story-track {
+    margin-block-start: -100px !important;
+    padding: 0 12px 28px 12px !important;
+  }
+  .story-cue-card {
+    max-inline-size: 100% !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .telemetry-dock {
+    grid-template-columns: 1fr;
+  }
 }

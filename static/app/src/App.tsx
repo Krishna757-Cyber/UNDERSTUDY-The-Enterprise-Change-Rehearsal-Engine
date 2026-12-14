@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Activity,
   Bell,
@@ -81,9 +81,20 @@ export const App: React.FC = () => {
     hypotheticalVerdict,
   } = useAppStore();
 
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
   useEffect(() => {
     void loadBootstrap();
   }, [loadBootstrap]);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileNavOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileNavOpen]);
 
   const activeWaiver = workspace?.waivers.find(
     (w) => w.status === 'ACTIVE' && Date.parse(w.expiresAt) > Date.now(),
@@ -98,10 +109,18 @@ export const App: React.FC = () => {
         {liveAnnouncement}
       </div>
 
+      {mobileNavOpen && (
+        <div
+          className="mobile-nav-backdrop"
+          aria-hidden="true"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      )}
+
       {/* Left Navigation Rail */}
       <nav
         aria-label="Primary Understudy Navigation"
-        className="cosmic-nav-rail"
+        className={`cosmic-nav-rail ${mobileNavOpen ? 'is-mobile-open' : ''}`}
         style={{
           inlineSize: railCollapsed ? '68px' : '236px',
           blockSize: '100%',
@@ -166,7 +185,10 @@ export const App: React.FC = () => {
             <button
               key={item.route}
               type="button"
-              onClick={() => setRoute(item.route)}
+              onClick={() => {
+                setRoute(item.route);
+                setMobileNavOpen(false);
+              }}
               aria-current={active ? 'page' : undefined}
               title={item.label}
               className={`nav-rail-btn ${active ? 'is-active' : ''}`}
@@ -238,7 +260,26 @@ export const App: React.FC = () => {
               zIndex: 2,
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                flexWrap: 'wrap',
+                minInlineSize: 0,
+                flex: '1 1 auto',
+              }}
+            >
+              <button
+                type="button"
+                className="cosmic-pill-btn mobile-menu-trigger"
+                aria-label="Open navigation menu"
+                aria-expanded={mobileNavOpen}
+                onClick={() => setMobileNavOpen((prev) => !prev)}
+                style={{ padding: '6px 9px' }}
+              >
+                <Menu size={16} aria-hidden="true" />
+              </button>
               <label htmlFor="scenario-select" className="sr-only">
                 Active Scenario
               </label>

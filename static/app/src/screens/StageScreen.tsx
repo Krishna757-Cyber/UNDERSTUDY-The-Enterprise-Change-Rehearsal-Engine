@@ -288,7 +288,7 @@ export const StageScreen: React.FC = () => {
             boxShadow:
               '0 0 30px rgba(56, 189, 248, 0.14), 0 0 46px rgba(139, 92, 246, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.14)',
           }}
-          className="surface-card"
+          className="surface-card stage-canvas-card"
         >
           {plotMode === '3d' ? (
             <div style={{ position: 'relative', inlineSize: '100%', blockSize: '100%' }}>
