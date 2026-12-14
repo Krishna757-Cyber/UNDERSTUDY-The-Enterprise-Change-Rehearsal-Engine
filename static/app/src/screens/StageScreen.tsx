@@ -140,32 +140,48 @@ export const StageScreen: React.FC = () => {
           preserveAspectRatio="none"
         >
           <defs>
-            <linearGradient id="stageWaveA" x1="0%" y1="0%" x2="100%" y2="0%">
+            <linearGradient id="stageWaveA" x1="35%" y1="0%" x2="100%" y2="0%">
               <stop offset="0%" stopColor="rgba(54,217,255,0)" />
-              <stop offset="56%" stopColor="rgba(168,85,247,0.52)" />
-              <stop offset="82%" stopColor="rgba(56,189,248,0.62)" />
-              <stop offset="100%" stopColor="rgba(192,132,252,0.18)" />
+              <stop offset="45%" stopColor="rgba(168,85,247,0.48)" />
+              <stop offset="75%" stopColor="rgba(217,70,239,0.52)" />
+              <stop offset="100%" stopColor="rgba(56,189,248,0.44)" />
             </linearGradient>
+            <linearGradient id="stageWaveB" x1="40%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="rgba(56,189,248,0)" />
+              <stop offset="55%" stopColor="rgba(56,189,248,0.82)" />
+              <stop offset="85%" stopColor="rgba(232,121,249,0.85)" />
+              <stop offset="100%" stopColor="rgba(192,132,252,0.75)" />
+            </linearGradient>
+            <filter id="waveGlow" x="-10%" y="-30%" width="120%" height="160%">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
           </defs>
-          <path d="M420 98 C560 40, 680 118, 900 44 L900 120 L420 120 Z" fill="url(#stageWaveA)" />
           <path
-            d="M460 88 C600 32, 710 105, 900 38"
-            fill="none"
-            stroke="rgba(56,189,248,0.78)"
-            strokeWidth="1.8"
+            d="M410 112 C515 72, 605 114, 700 54 C775 8, 835 92, 900 56 L900 120 L410 120 Z"
+            fill="url(#stageWaveA)"
+            opacity="0.72"
           />
           <path
-            d="M520 104 C640 52, 745 112, 900 58"
+            d="M430 108 C535 68, 625 110, 715 48 C788 4, 845 86, 900 48"
             fill="none"
-            stroke="rgba(232,121,249,0.78)"
-            strokeWidth="1.6"
+            stroke="url(#stageWaveB)"
+            strokeWidth="2.4"
+            filter="url(#waveGlow)"
           />
           <path
-            d="M490 96 C610 118, 725 42, 900 74"
+            d="M475 114 C585 84, 665 116, 755 62 C820 26, 862 82, 900 66"
             fill="none"
-            stroke="rgba(56,189,248,0.52)"
-            strokeWidth="1.2"
+            stroke="rgba(232,121,249,0.72)"
+            strokeWidth="1.5"
           />
+          <circle cx="678" cy="48" r="1.4" fill="#E0F2FE" opacity="0.85" />
+          <circle cx="742" cy="36" r="1.2" fill="#F0ABFC" opacity="0.9" />
+          <circle cx="812" cy="58" r="1.5" fill="#67E8F9" opacity="0.85" />
+          <circle cx="854" cy="42" r="1.1" fill="#F8FAFC" opacity="0.75" />
         </svg>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           <span className="cue-label">Stage Plot</span>

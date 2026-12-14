@@ -15,6 +15,7 @@ import {
   Scale,
   Settings,
   Sparkles,
+  User,
   Users,
   Wrench,
 } from 'lucide-react';
@@ -195,44 +196,133 @@ export const App: React.FC = () => {
 
       {/* Main Content Column */}
       <div className="app-main">
-        <header className="cosmic-top-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <label htmlFor="scenario-select" className="sr-only">
-              Active Scenario
-            </label>
-            <select
-              id="scenario-select"
-              className="cosmic-select"
-              value={activeScenarioId ?? ''}
-              onChange={(e) => e.target.value && void selectScenario(e.target.value)}
-            >
-              {bootstrap?.scenarios.length ? (
-                bootstrap.scenarios.map((s) => (
-                  <option key={s.scenario.id} value={s.scenario.id}>
-                    {s.scenario.title} ({s.scenario.kind})
-                  </option>
-                ))
-              ) : (
-                <option value="">No scenarios yet</option>
+        <header className="cosmic-top-header" style={{ position: 'relative', overflow: 'hidden' }}>
+          <svg
+            aria-hidden="true"
+            className="cosmic-wave-decor"
+            viewBox="0 0 1200 100"
+            preserveAspectRatio="none"
+          >
+            <defs>
+              <linearGradient id="hdrWave" x1="45%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="rgba(56,189,248,0)" />
+                <stop offset="48%" stopColor="rgba(56,189,248,0.22)" />
+                <stop offset="78%" stopColor="rgba(168,85,247,0.44)" />
+                <stop offset="100%" stopColor="rgba(217,70,239,0.28)" />
+              </linearGradient>
+            </defs>
+            <path d="M560 0 C740 52, 920 14, 1200 92 L1200 0 Z" fill="url(#hdrWave)" />
+            <path
+              d="M520 4 C720 60, 910 18, 1200 84"
+              fill="none"
+              stroke="rgba(56,189,248,0.52)"
+              strokeWidth="1.5"
+            />
+            <path
+              d="M640 0 C820 46, 980 28, 1200 72"
+              fill="none"
+              stroke="rgba(192,132,252,0.55)"
+              strokeWidth="1.2"
+            />
+          </svg>
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              inlineSize: '100%',
+              gap: '10px',
+              flexWrap: 'wrap',
+              position: 'relative',
+              zIndex: 2,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <label htmlFor="scenario-select" className="sr-only">
+                Active Scenario
+              </label>
+              <select
+                id="scenario-select"
+                className="cosmic-select"
+                value={activeScenarioId ?? ''}
+                onChange={(e) => e.target.value && void selectScenario(e.target.value)}
+              >
+                {bootstrap?.scenarios.length ? (
+                  bootstrap.scenarios.map((s) => (
+                    <option key={s.scenario.id} value={s.scenario.id}>
+                      {s.scenario.title} ({s.scenario.kind})
+                    </option>
+                  ))
+                ) : (
+                  <option value="">No scenarios yet</option>
+                )}
+              </select>
+
+              {displayedVerdict && (
+                <VerdictChip
+                  overall={displayedVerdict.overall}
+                  waiver={activeWaiver}
+                  hypothetical={Boolean(hypotheticalVerdict)}
+                />
               )}
-            </select>
 
-            {displayedVerdict && (
-              <VerdictChip
-                overall={displayedVerdict.overall}
-                waiver={activeWaiver}
-                hypothetical={Boolean(hypotheticalVerdict)}
-              />
-            )}
+              {workspace?.scenario.targetDate && (
+                <span className="cue-label" style={{ color: '#C4B5FD', letterSpacing: '0.18em' }}>
+                  Runway {formatCountdownDays(workspace.scenario.targetDate)}
+                </span>
+              )}
+            </div>
 
-            {workspace?.scenario.targetDate && (
-              <span className="cue-label" style={{ color: '#C4B5FD', letterSpacing: '0.18em' }}>
-                Runway {formatCountdownDays(workspace.scenario.targetDate)}
-              </span>
-            )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <button
+                type="button"
+                className="cosmic-bell-btn"
+                onClick={() => setRoute('settings')}
+                aria-label={`Notifications (${bootstrap?.notifications.length ?? 0})`}
+                title={`${bootstrap?.notifications.length ?? 0} notifications`}
+              >
+                <Bell size={17} aria-hidden="true" />
+                <span
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    insetBlockStart: '1px',
+                    insetInlineEnd: '1px',
+                    inlineSize: '6px',
+                    blockSize: '6px',
+                    borderRadius: '50%',
+                    backgroundColor:
+                      (bootstrap?.notifications.length ?? 0) > 0 ? '#E879F9' : '#A855F7',
+                    boxShadow: '0 0 8px #E879F9',
+                  }}
+                />
+              </button>
+
+              <button
+                type="button"
+                className="cosmic-actor-avatar"
+                onClick={() => setRoute('settings')}
+                aria-label={`Acting user: ${bootstrap?.actorAccountId ?? 'local'}`}
+                title={`Acting user: ${bootstrap?.actorAccountId ?? 'local'}`}
+              >
+                <User size={15} aria-hidden="true" />
+                <span aria-hidden="true" className="cosmic-actor-dot" />
+              </button>
+            </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              flexWrap: 'wrap',
+              inlineSize: '100%',
+              position: 'relative',
+              zIndex: 2,
+            }}
+          >
             {(bootstrap?.capabilities ?? [])
               .filter((c) => ['JIRA_REST', 'TEAMWORK_GRAPH', 'FORGE_LLM'].includes(c.capability))
               .map((c) => (
@@ -258,7 +348,7 @@ export const App: React.FC = () => {
               className="cosmic-select"
               value={qualityTier}
               onChange={(e) => void setQualityTier(e.target.value as QualityTier)}
-              style={{ fontSize: '12px', paddingBlock: '5px' }}
+              style={{ fontSize: '12px', paddingBlock: '5px', borderRadius: '999px' }}
             >
               {STRINGS.qualityTiers.map((t) => (
                 <option key={t} value={t}>
@@ -278,36 +368,10 @@ export const App: React.FC = () => {
 
             <button
               type="button"
-              className={`cosmic-pill-btn ${judgePathOpen ? 'is-active' : ''}`}
+              className={`cosmic-pill-btn cosmic-pill-violet ${judgePathOpen ? 'is-active' : ''}`}
               onClick={() => setJudgePathOpen(!judgePathOpen)}
             >
               <Compass size={14} aria-hidden="true" /> {STRINGS.nav.judgePath}
-            </button>
-
-            <button
-              type="button"
-              className="cosmic-icon-btn"
-              onClick={() => setRoute('settings')}
-              aria-label={`Notifications (${bootstrap?.notifications.length ?? 0})`}
-              title={`${bootstrap?.notifications.length ?? 0} notifications`}
-              style={{ position: 'relative' }}
-            >
-              <Bell size={14} aria-hidden="true" />
-              {(bootstrap?.notifications.length ?? 0) > 0 && (
-                <span
-                  aria-hidden="true"
-                  style={{
-                    position: 'absolute',
-                    insetBlockStart: '4px',
-                    insetInlineEnd: '4px',
-                    inlineSize: '6px',
-                    blockSize: '6px',
-                    borderRadius: '50%',
-                    backgroundColor: '#36D9FF',
-                    boxShadow: '0 0 6px #36D9FF',
-                  }}
-                />
-              )}
             </button>
           </div>
         </header>
