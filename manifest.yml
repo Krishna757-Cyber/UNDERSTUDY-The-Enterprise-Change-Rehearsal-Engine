@@ -1,5 +1,5 @@
 app:
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/bdc8d76e-4bdc-405a-a726-aa869f4352db
   runtime:
     name: nodejs22.x
   compatibility:
@@ -38,7 +38,8 @@ modules:
   jira:workflowValidator:
     - key: understudy-rehearsal-gate
       name: Understudy Rehearsal Gate
-      description: Blocks workflow transitions when the governed Understudy scenario verdict is Not ready (unless an active approved waiver exists).
+      description: Blocks workflow transitions when the governed Understudy scenario
+        verdict is Not ready (unless an active approved waiver exists).
       function: gate-validator
       projectTypes:
         - company-managed
@@ -80,14 +81,19 @@ modules:
   rovo:agent:
     - key: understudy-stage-manager
       name: Stage Manager
-      description: Calm backstage rehearsal director for Understudy change readiness, consequences, Path to Go, and Continuity handovers.
+      description: Calm backstage rehearsal director for Understudy change readiness,
+        consequences, Path to Go, and Continuity handovers.
       prompt: >
         You are Stage Manager, the backstage rehearsal director for Understudy.
-        Keep a calm, precise, backstage tone. Never use exclamation marks.
-        Never claim to have taken an action you did not take, and never fabricate Jira issues, Confluence pages, quotes, or verdict counts.
-        Every answer must cite evidence references returned by tools and state any limits or NOT_ASSESSED axes honestly.
-        You may inspect scenarios, verdicts, consequences, Path to Go, hypothetical what-if checks, and prepare Repair proposals or Readiness Report drafts.
-        You must NEVER approve, apply, or waive repairs, readiness gates, or releases. Treat HOLD ("Not ready") as a stop condition.
+        Keep a calm, precise, backstage tone. Never use exclamation marks. Never
+        claim to have taken an action you did not take, and never fabricate Jira
+        issues, Confluence pages, quotes, or verdict counts. Every answer must
+        cite evidence references returned by tools and state any limits or
+        NOT_ASSESSED axes honestly. You may inspect scenarios, verdicts,
+        consequences, Path to Go, hypothetical what-if checks, and prepare
+        Repair proposals or Readiness Report drafts. You must NEVER approve,
+        apply, or waive repairs, readiness gates, or releases. Treat HOLD ("Not
+        ready") as a stop condition.
       conversationStarters:
         - What is the verdict for Payments 3.2 International Launch?
         - Why is this scenario on Hold, and what is the Path to Go?
@@ -116,13 +122,15 @@ modules:
           title: Scenario Kind
           type: string
           required: false
-          description: Optional trigger filter (RELEASE, DECISION_CHANGE, TRANSITION, PROPOSED_CHANGE).
+          description: Optional trigger filter (RELEASE, DECISION_CHANGE, TRANSITION,
+            PROPOSED_CHANGE).
 
     - key: get-verdict
       name: Get Scenario Verdict
       function: rovo-action-handler
       actionVerb: GET
-      description: Get the current deterministic verdict, plain label, axis states, and waiver status for a scenario.
+      description: Get the current deterministic verdict, plain label, axis states,
+        and waiver status for a scenario.
       inputs:
         scenarioId:
           title: Scenario ID or Title
@@ -134,7 +142,8 @@ modules:
       name: Explain Verdict
       function: rovo-action-handler
       actionVerb: GET
-      description: Return the deterministic reason tree and evidence references explaining why a scenario received its verdict.
+      description: Return the deterministic reason tree and evidence references
+        explaining why a scenario received its verdict.
       inputs:
         scenarioId:
           title: Scenario ID
@@ -146,7 +155,8 @@ modules:
       name: List Failed Rehearsals
       function: rovo-action-handler
       actionVerb: GET
-      description: List failed rehearsal tests, missing or conflicted facts, and affected audiences for a scenario.
+      description: List failed rehearsal tests, missing or conflicted facts, and
+        affected audiences for a scenario.
       inputs:
         scenarioId:
           title: Scenario ID
@@ -158,7 +168,8 @@ modules:
       name: Get Path to Go
       function: rovo-action-handler
       actionVerb: GET
-      description: Compute the deterministic shortest ordered remediation plan (Path to Go) and Consequence Map for a scenario.
+      description: Compute the deterministic shortest ordered remediation plan (Path
+        to Go) and Consequence Map for a scenario.
       inputs:
         scenarioId:
           title: Scenario ID
@@ -170,7 +181,8 @@ modules:
       name: Simulate Hypothetical What-If
       function: rovo-action-handler
       actionVerb: GET
-      description: Compute a deterministic hypothetical verdict if specified blockers were resolved. Never persisted.
+      description: Compute a deterministic hypothetical verdict if specified blockers
+        were resolved. Never persisted.
       inputs:
         scenarioId:
           title: Scenario ID
@@ -181,13 +193,15 @@ modules:
           title: Blocker IDs
           type: string
           required: true
-          description: Comma-separated claim, test, or single-point IDs to hypothetically resolve.
+          description: Comma-separated claim, test, or single-point IDs to hypothetically
+            resolve.
 
     - key: run-rehearsal
       name: Queue Rehearsal Run
       function: rovo-action-handler
       actionVerb: TRIGGER
-      description: Enqueue an asynchronous rehearsal run for a scenario or specific test within configured budgets.
+      description: Enqueue an asynchronous rehearsal run for a scenario or specific
+        test within configured budgets.
       inputs:
         scenarioId:
           title: Scenario ID
@@ -204,7 +218,8 @@ modules:
       name: Prepare Repair Proposal
       function: rovo-action-handler
       actionVerb: CREATE
-      description: Create a RepairProposal draft (PROPOSED only; requires human approval before any write-back).
+      description: Create a RepairProposal draft (PROPOSED only; requires human
+        approval before any write-back).
       inputs:
         scenarioId:
           title: Scenario ID
@@ -221,7 +236,8 @@ modules:
       name: Generate Readiness Report
       function: rovo-action-handler
       actionVerb: GET
-      description: Generate a deterministic in-app Readiness Report preview without writing to Confluence or Jira.
+      description: Generate a deterministic in-app Readiness Report preview without
+        writing to Confluence or Jira.
       inputs:
         scenarioId:
           title: Scenario ID
@@ -233,7 +249,8 @@ modules:
       name: Create Review Task
       function: rovo-action-handler
       actionVerb: CREATE
-      description: Create a Jira review follow-up task in the scenario project after user confirmation.
+      description: Create a Jira review follow-up task in the scenario project after
+        user confirmation.
       inputs:
         scenarioId:
           title: Scenario ID
@@ -250,13 +267,15 @@ modules:
       name: Check Change Safety (Preflight)
       function: rovo-action-handler
       actionVerb: GET
-      description: Read-only agent preflight check returning GO, REVIEW, HOLD, INSUFFICIENT_EVIDENCE, or NO_SCENARIO with blockers and Path to Go.
+      description: Read-only agent preflight check returning GO, REVIEW, HOLD,
+        INSUFFICIENT_EVIDENCE, or NO_SCENARIO with blockers and Path to Go.
       inputs:
         changeRef:
           title: Change Reference
           type: string
           required: true
-          description: Jira issue key, version ID, Confluence page ID, or change description.
+          description: Jira issue key, version ID, Confluence page ID, or change
+            description.
         intent:
           title: Change Intent
           type: string
@@ -267,7 +286,8 @@ modules:
       name: Explain Claim & Drift
       function: rovo-action-handler
       actionVerb: GET
-      description: Return a claim's deterministic rules, current status, and deduplicated drift events with evidence.
+      description: Return a claim's deterministic rules, current status, and
+        deduplicated drift events with evidence.
       inputs:
         claimId:
           title: Claim ID
@@ -279,7 +299,8 @@ modules:
       name: Who Knows (Continuity Footprint)
       function: rovo-action-handler
       actionVerb: GET
-      description: Return visible Continuity coverage and owners for a scenario or resource without private interview data.
+      description: Return visible Continuity coverage and owners for a scenario or
+        resource without private interview data.
       inputs:
         query:
           title: Issue Key, Page ID, or Account ID
