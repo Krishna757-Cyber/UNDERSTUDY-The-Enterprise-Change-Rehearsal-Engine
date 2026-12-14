@@ -23,7 +23,8 @@
     "dev:local-ui": "npm --prefix static/app run dev",
     "benchmark:offline": "tsx scripts/runOfflineBenchmark.ts",
     "audit:ui": "npm --prefix static/app run test && npm --prefix static/issue-panel run typecheck",
-    "check:all": "npm run typecheck && npm run lint && npm run forge:lint && npm run test && npm run build"
+    "check:all": "npm run typecheck && npm run lint && npm run forge:lint && npm run test && npm run build",
+    "verify": "npm run check:all && npm run audit:ui"
   },
   "dependencies": {
     "@forge/api": "^8.6.0",

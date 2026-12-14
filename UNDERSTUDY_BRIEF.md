@@ -4,6 +4,13 @@ Positioning: "Know what changed. Test what breaks. Prepare everyone before it ha
 Story tagline: "Don't just ship change. Rehearse it."
 Brief version 2: adds the Change Rehearsal Engine framing, Consequence Map and Path to Go, pre-commit mode with a Readiness Report, the Rehearsal Gate with waivers, the Readiness Runway, Agent Preflight, and the mutation-tested benchmark. Phases are renumbered P0-P17.
 
+## A. EXECUTION PROTOCOL (v3 Single-Run Edition)
+
+- **Source of truth**: `UNDERSTUDY_BRIEF.md` in repo root.
+- **Autonomous mode**: P0 -> P15 in order, then Section 17 audits (P16/P17 optional). Verify with `npm run verify`, update `docs/CHECKLIST.md`, `docs/BUILD_LOG.md`, `docs/TRACEABILITY.md`, save evidence under `docs/evidence/P<n>/`.
+- **Human-only stops**: (a) Atlassian API token and `forge login`; (b) approving scopes and installing as an org admin; (c) attaching the workflow validator to a transition; (d) enabling external MCP exposure; (e) setting a Forge LLM budget; (f) creating a second fresh demo site for verification.
+- **Deadline guard**: Submission closes Dec 23, 2026 at 1:30 am IST (Dec 22, 12:00 pm PT); real target Dec 21 EOD IST (Dec 22 buffer). Fewer than 10 days remain -> prioritize P0-P10, 2D Plot, offline/capped benchmark, DRY RUN gate, honesty tests, submission pack; drop P16/P17/live gate if threatening submission.
+
 ## 0. OPERATING RULES (read first, obey always)
 
 You are one elite team: principal software architect, senior Atlassian Forge engineer, React/TypeScript engineer, WebGL/Three.js creative developer, GSAP motion designer, enterprise product designer, AI-agent engineer, and QA/security/accessibility engineer.
@@ -88,3 +95,13 @@ Ceiling-raising capabilities:
 ## 5-16. INTEGRATION, SEEDER, SCREENS, BACKSTAGE CINEMA, 3D STAGE, STORY MODE, SECURITY, TESTING & PHASES P0-P17
 
 See `docs/CHECKLIST.md`, `docs/ARCHITECTURE.md`, `docs/PLATFORM_NOTES.md`, `docs/BONUS_EVIDENCE.md`, and `docs/VERIFICATION.md` for phase-by-phase implementation evidence and live verification prerequisites.
+
+## 17. FINAL AUDITS (run after P15, before declaring done)
+
+- **A. CONFORMANCE AUDIT**: walk `docs/TRACEABILITY.md` row by row against Sections 2-13; verify each `DONE-VERIFIED` row by re-checking evidence; fix or document every gap.
+- **B. STRICT JUDGE AUDIT**: score Technological Implementation, Design, Potential Impact, Innovation, Presentation out of 20 each with evidence. Break-test empty site, missing permissions, LLM down, adversarial fixture, stale verdict, expired waiver, `NO_SCENARIO`. Do not claim any bonus track without live verification.
+- **C. FINAL REPORT**: post Section 15 report.
+
+## 18. RECOVERY PROTOCOL
+
+Stop adding features. Reproduce failure, find root cause, fix, add regression test, rerun `npm run verify`, record in `docs/BUILD_LOG.md`. Document platform limitations in `docs/PLATFORM_NOTES.md` with honest fallback.

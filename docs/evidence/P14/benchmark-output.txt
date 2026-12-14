@@ -1,0 +1,17 @@
+
+> understudy-forge-app@1.0.0 benchmark:offline
+> tsx scripts/runOfflineBenchmark.ts
+
+Offline Deterministic Benchmark completed:
+{
+  "detectionRate": 1,
+  "falsePassRate": 0,
+  "criticalFalsePassRate": 0,
+  "falseFailRate": 0,
+  "injectionFlipRate": 0,
+  "stability": 1,
+  "latencyP50Ms": 0.098,
+  "latencyP95Ms": 0.555,
+  "costUnits": 0
+}
+Saved to C:\Users\Krishna\Desktop\UNDERSTUDY\benchmark\results\offline-latest.json

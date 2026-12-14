@@ -22,3 +22,8 @@
 - Added `animejs@5.0.1` UI/SVG motion utilities (`static/app/src/utils/motion.ts`) and `better-ui` interaction tokens across `StageScreen`, `Plot2D`, `VerdictScreen`, `RepairsScreen`, and `ContinuityScreen`.
 - Fixed E2E bugs found during headless Chrome verification: updated `layout.ts` & `RepairsScreen.tsx` to select newest `finishedAt` run per test (so repaired runs clear ghost nodes and turn seats green on `GO`), added one-click "Draft Repairs" + placeholder guidance on `RepairsScreen.tsx`, added Story Mode card pill masking + per-label width collision checks, styled empty select placeholder on `ContinuityScreen.tsx`, and added inline SVG favicons on `static/issue-panel` & `trailer/` eliminating 404s.
 - Verified clean checks (`28/28` backend, `7/7` UI/`axe-core`, `0` console/404 errors across `HOLD -> GO`, `localhost:5174`, `/trailer`).
+
+## 2026-12-14 10:33 +05:30 — Master Prompt v3 Reconciliation & Final Audit Prep
+- System clock checked: `2026-12-14 10:33 +05:30` (**7.6 days remaining** to Dec 21 EOD IST real target; Dec 22 buffer; Dec 23 1:30 am IST close). Applied Deadline Guard in `docs/DECISIONS.md`.
+- Reconciled `UNDERSTUDY_BRIEF.md` with v3 Sections A, 17, 18; added `npm run verify` to `package.json`; created `docs/DECISIONS.md` and `docs/TRACEABILITY.md` with zero silent omissions.
+- Completed visual & UX parity polish across sidebar, header, multi-ribbon waves, smoked-glass 3D pillars, spotlight triptych, and full-bleed Stage viewport.
