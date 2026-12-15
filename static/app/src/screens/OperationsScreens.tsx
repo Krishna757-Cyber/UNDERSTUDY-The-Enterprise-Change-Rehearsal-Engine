@@ -418,7 +418,7 @@ export const SettingsScreen: React.FC = () => {
                 )
               }
             >
-              Run Offline Deterministic Benchmark
+              Run Offline Deterministic Benchmark (no LLM)
             </button>
             <label style={{ fontSize: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
               <input
@@ -444,7 +444,7 @@ export const SettingsScreen: React.FC = () => {
                 })
               }
             >
-              Run Live Sandbox Benchmark
+              Run Live Forge LLM Benchmark
             </button>
           </div>
           {benchmarkRuns.length === 0 ? (
@@ -456,8 +456,10 @@ export const SettingsScreen: React.FC = () => {
                 style={{ padding: '12px', borderRadius: '10px', backgroundColor: 'var(--ink-900)' }}
               >
                 <div className="mono-id" style={{ fontSize: '12px', color: 'var(--accent-cyan)' }}>
-                  {run.mode} · model={run.model} · repeats={run.repeats} ·{' '}
-                  {formatDateShort(run.finishedAt)}
+                  {run.mode === 'OFFLINE_DETERMINISTIC'
+                    ? 'OFFLINE DETERMINISTIC (no LLM)'
+                    : 'LIVE FORGE LLM'}{' '}
+                  · model={run.model} · repeats={run.repeats} · {formatDateShort(run.finishedAt)}
                 </div>
                 <div className="tabular-data" style={{ marginBlockStart: '6px' }}>
                   Detection: {(run.metrics.detectionRate * 100).toFixed(1)}% · Critical False Pass:{' '}

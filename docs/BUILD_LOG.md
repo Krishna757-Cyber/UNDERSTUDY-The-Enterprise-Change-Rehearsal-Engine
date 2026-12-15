@@ -38,3 +38,8 @@
 - Removed manage:jira-configuration, redundant classic Confluence scopes, and unused TWG scopes ( ->  minimal scopes).
 - Updated src/adapters/jiraAdapter.ts so canCreateProject() returns alse and createProject/deleteProject never call admin endpoints.
 - Added scripts/auditScopes.ts (pm run audit:scopes in erify) and updated docs/PERMISSIONS.md.
+
+## 2026-12-16 04:54 +05:30 — F3 Build-Time Separation & Sandbox Clarity
+- Replaced runtime sandbox heuristic in `bridgeClient.ts` and `static/issue-panel/src/main.tsx` with compile-time `VITE_APP_TARGET` (`forge` default vs `vercel`).
+- Added `scripts/auditForgeBundle.ts` (`npm run audit:bundle` in `verify`) confirming zero sandbox markers in Forge production bundles.
+- Added `VercelLandingScreen.tsx` (`/` -> `/sandbox`), updated sandbox banner copy (`Hosted preview sandbox: simulated Atlassian data, not connected to Atlassian Cloud.`), added K6 `llmAdapter.ts` purity test, and separated offline vs live benchmark labels.

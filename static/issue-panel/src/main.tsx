@@ -30,18 +30,9 @@ interface ScenarioItem {
 
 type EnvResponse<T> = { ok: true; data: T } | { ok: false; error: { message: string } };
 
-function isLocalhostDev(): boolean {
-  return (
-    import.meta.env.DEV &&
-    typeof window !== 'undefined' &&
-    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
-    window.self === window.top
-  );
-}
-
 async function call<T>(fn: string, payload?: Record<string, unknown>): Promise<T> {
   let raw: unknown;
-  if (isLocalhostDev()) {
+  if (import.meta.env.DEV) {
     const r = await fetch('/__local_resolver', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -69,7 +60,7 @@ const IssuePanelApp: React.FC = () => {
     try {
       let issueKey = '';
       let pageId = '';
-      if (isLocalhostDev()) {
+      if (import.meta.env.DEV) {
         const params = new URLSearchParams(window.location.search);
         issueKey = params.get('issueKey') ?? '';
         pageId = params.get('pageId') ?? '';

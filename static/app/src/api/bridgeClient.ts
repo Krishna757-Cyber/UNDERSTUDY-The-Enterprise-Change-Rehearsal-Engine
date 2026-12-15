@@ -15,22 +15,7 @@ export function setResolverTransport(fn: TransportFn | null): void {
   customTransport = fn;
 }
 
-function isLocalhostDevServer(): boolean {
-  return (
-    import.meta.env.DEV &&
-    typeof window !== 'undefined' &&
-    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') &&
-    window.self === window.top
-  );
-}
-
-function isStandaloneWebPreview(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    window.self === window.top &&
-    !window.location.search.includes('xdm_e=')
-  );
-}
+export const IS_VERCEL_SANDBOX = import.meta.env.VITE_APP_TARGET === 'vercel';
 
 export async function callResolver<T>(
   functionKey: string,
@@ -40,8 +25,8 @@ export async function callResolver<T>(
     let raw: unknown;
     if (customTransport) {
       raw = await customTransport(functionKey, payload);
-    } else if (isLocalhostDevServer() || isStandaloneWebPreview()) {
-      const endpoint = isLocalhostDevServer() ? '/__local_resolver' : '/api/local-resolver';
+    } else if (import.meta.env.DEV || import.meta.env.VITE_APP_TARGET === 'vercel') {
+      const endpoint = import.meta.env.DEV ? '/__local_resolver' : '/api/local-resolver';
       const resp = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -70,12 +55,6 @@ export async function callResolver<T>(
     }
     return raw as T;
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    if (message.includes('Unable to establish a connection with the Custom UI bridge')) {
-      throw new Error(
-        'Understudy requires an Atlassian Forge host iframe. Open Understudy from Jira Apps to connect to resolvers.',
-      );
-    }
-    throw err;
+    throw err instanceof Error ? err : new Error(String(err));
   }
 }

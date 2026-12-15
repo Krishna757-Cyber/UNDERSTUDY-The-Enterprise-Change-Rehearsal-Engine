@@ -706,3 +706,19 @@ describe('Rehearsal harness: quote verification, scope filtering, prompt injecti
     expect(offlineRun.modelMetadata.ruleVersion).toBe(RULE_VERSION);
   });
 });
+
+import fs from 'node:fs';
+
+describe('K6: Production LLM adapter purity', () => {
+  it('contains zero demo fact-ID matchers in src/adapters/llmAdapter.ts', () => {
+    const src = fs.readFileSync('src/adapters/llmAdapter.ts', 'utf8');
+    for (const forbidden of [
+      'support-countries',
+      'oncall-rollback',
+      'sales-acme',
+      'lead-handover',
+    ]) {
+      expect(src).not.toContain(forbidden);
+    }
+  });
+});

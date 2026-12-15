@@ -2,6 +2,11 @@ export const STRINGS = {
   appName: 'Understudy',
   tagline: "Don't just ship change. Rehearse it.",
   positioning: 'Know what changed. Test what breaks. Prepare everyone before it happens.',
+  sandboxBanner: {
+    label: 'Hosted preview sandbox:',
+    detail: 'Simulated Atlassian data, not connected to Atlassian Cloud.',
+    trailerCta: 'Watch 20s Trailer',
+  },
   nav: {
     stage: 'Stage',
     verdict: 'Verdict',

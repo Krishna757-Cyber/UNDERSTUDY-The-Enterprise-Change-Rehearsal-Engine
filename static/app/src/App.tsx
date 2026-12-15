@@ -40,6 +40,8 @@ import { SettingsScreen, StageManagerConsoleScreen } from './screens/OperationsS
 import { StoryModeScreen } from './screens/StoryModeScreen';
 import type { QualityTier } from './api/types';
 import { usePointerSheen } from './utils/motion';
+import { IS_VERCEL_SANDBOX } from './api/bridgeClient';
+import { VercelLandingScreen } from './screens/VercelLandingScreen';
 import cosmicRailExplorerUrl from './assets/cosmic-rail-explorer.webp';
 
 const NAV_ITEMS: Array<{
@@ -148,6 +150,10 @@ export const App: React.FC = () => {
   } = useAppStore();
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sandboxEntered, setSandboxEntered] = useState(() => {
+    if (!IS_VERCEL_SANDBOX || typeof window === 'undefined') return true;
+    return window.location.pathname.startsWith('/sandbox');
+  });
   const shellRef = useRef<HTMLDivElement>(null);
   usePointerSheen(shellRef);
 
@@ -169,6 +175,17 @@ export const App: React.FC = () => {
   );
   const displayedVerdict = hypotheticalVerdict ?? workspace?.verdict;
   const qualityTier = bootstrap?.settings.qualityTier ?? 'Balanced';
+
+  if (IS_VERCEL_SANDBOX && !sandboxEntered) {
+    return (
+      <VercelLandingScreen
+        onEnterSandbox={() => {
+          window.history.pushState({}, '', '/sandbox');
+          setSandboxEntered(true);
+        }}
+      />
+    );
+  }
 
   return (
     <div ref={shellRef} className="app-shell">
@@ -485,7 +502,7 @@ export const App: React.FC = () => {
           </div>
         </header>
 
-        {bootstrap?.capabilities.some((c) => c.detail.includes('Localhost Dev Sandbox')) && (
+        {(IS_VERCEL_SANDBOX || import.meta.env.DEV) && (
           <div role="status" className="cosmic-sandbox-banner cosmic-card-wave">
             <svg
               aria-hidden="true"
@@ -519,9 +536,8 @@ export const App: React.FC = () => {
             >
               <Server size={14} aria-hidden="true" style={{ color: '#60A5FA', flexShrink: 0 }} />
               <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                <strong style={{ color: '#F3F7FC' }}>Localhost Dev Sandbox:</strong> Running real
-                Understudy engines against an isolated in-memory workspace (FALLBACK mode; not
-                connected to Atlassian Cloud).
+                <strong style={{ color: '#F3F7FC' }}>{STRINGS.sandboxBanner.label}</strong>{' '}
+                {STRINGS.sandboxBanner.detail}
               </span>
             </span>
             <a
@@ -532,7 +548,7 @@ export const App: React.FC = () => {
               style={{ flexShrink: 0 }}
             >
               <PlayCircle size={13} aria-hidden="true" />
-              <span>Open P16 Trailer Preview</span>
+              <span>{STRINGS.sandboxBanner.trailerCta}</span>
             </a>
           </div>
         )}
