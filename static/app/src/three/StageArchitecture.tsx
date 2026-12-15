@@ -101,6 +101,68 @@ const BackstageStudioEnv: React.FC = () => {
   return null;
 };
 
+const CoreGimbalRig: React.FC<{
+  accentHex: string;
+  sweepActive: boolean;
+}> = ({ accentHex, sweepActive }) => {
+  const outerRingRef = useRef<THREE.Group>(null);
+  const innerRingRef = useRef<THREE.Group>(null);
+
+  useFrame(({ clock }, delta) => {
+    const t = clock.elapsedTime;
+    const speedMult = sweepActive ? 2.4 : 1.0;
+    if (outerRingRef.current) {
+      outerRingRef.current.rotation.y += delta * 0.28 * speedMult;
+      outerRingRef.current.rotation.x = Math.sin(t * 0.42) * 0.24;
+    }
+    if (innerRingRef.current) {
+      innerRingRef.current.rotation.y -= delta * 0.44 * speedMult;
+      innerRingRef.current.rotation.z = Math.cos(t * 0.55) * 0.34 + 0.32;
+    }
+  });
+
+  return (
+    <group position={[0, 1.05, 0]}>
+      <group ref={outerRingRef}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[1.68, 0.022, 10, 64]} />
+          <meshStandardMaterial
+            color="#94A3B8"
+            emissive={accentHex}
+            emissiveIntensity={0.45}
+            metalness={0.92}
+            roughness={0.18}
+          />
+        </mesh>
+        {[0, Math.PI * 0.5, Math.PI, Math.PI * 1.5].map((ang) => (
+          <mesh key={ang} position={[Math.cos(ang) * 1.68, 0, Math.sin(ang) * 1.68]}>
+            <boxGeometry args={[0.07, 0.09, 0.07]} />
+            <meshStandardMaterial
+              color="#E2E8F0"
+              emissive={accentHex}
+              emissiveIntensity={1.25}
+              metalness={0.85}
+              roughness={0.2}
+            />
+          </mesh>
+        ))}
+      </group>
+      <group ref={innerRingRef}>
+        <mesh rotation={[Math.PI / 2, 0.35, 0]}>
+          <torusGeometry args={[1.38, 0.016, 10, 56]} />
+          <meshStandardMaterial
+            color="#36D9FF"
+            emissive="#36D9FF"
+            emissiveIntensity={0.95}
+            metalness={0.88}
+            roughness={0.2}
+          />
+        </mesh>
+      </group>
+    </group>
+  );
+};
+
 const TrussLatticeRing: React.FC = () => {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const count = 24;
@@ -894,6 +956,7 @@ export const StageArchitecture: React.FC<{
           />
         </mesh>
         <TrussLatticeRing />
+        <CoreGimbalRig accentHex={verdictAccentHex} sweepActive={sweepActive} />
         {[0, 1, 2, 3, 4, 5].map((idx) => {
           const ang = (idx / 6) * Math.PI * 2 + 0.4;
           return (

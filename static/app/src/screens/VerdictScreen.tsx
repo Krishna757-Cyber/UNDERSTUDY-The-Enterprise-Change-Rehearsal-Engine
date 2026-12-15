@@ -28,6 +28,7 @@ export const VerdictScreen: React.FC = () => {
 
   const [reportNotice, setReportNotice] = useState<string | null>(null);
   const verdictRootRef = useRef<HTMLDivElement>(null);
+  const verdictWordRef = useRef<HTMLHeadingElement>(null);
   useStaggerEntrance(
     verdictRootRef,
     '.verdict-stagger',
@@ -88,7 +89,11 @@ export const VerdictScreen: React.FC = () => {
               {workspace.scenario.kind} · {workspace.scenario.title}
               {hypotheticalVerdict ? ' · Hypothetical preview (not persisted)' : ''}
             </div>
-            <h1 className="display-verdict" style={{ marginBlockStart: '8px' }}>
+            <h1
+              ref={verdictWordRef}
+              className="display-verdict"
+              style={{ marginBlockStart: '8px' }}
+            >
               {wordBody}
               <span style={{ color: periodColor }}>.</span>
             </h1>

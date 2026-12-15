@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   Bell,
@@ -39,6 +39,7 @@ import { ScenariosScreen } from './screens/ScenariosScreen';
 import { SettingsScreen, StageManagerConsoleScreen } from './screens/OperationsScreens';
 import { StoryModeScreen } from './screens/StoryModeScreen';
 import type { QualityTier } from './api/types';
+import { usePointerSheen } from './utils/motion';
 import cosmicRailExplorerUrl from './assets/cosmic-rail-explorer.webp';
 
 const NAV_ITEMS: Array<{
@@ -147,6 +148,8 @@ export const App: React.FC = () => {
   } = useAppStore();
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const shellRef = useRef<HTMLDivElement>(null);
+  usePointerSheen(shellRef);
 
   useEffect(() => {
     void loadBootstrap();
@@ -168,7 +171,7 @@ export const App: React.FC = () => {
   const qualityTier = bootstrap?.settings.qualityTier ?? 'Balanced';
 
   return (
-    <div className="app-shell">
+    <div ref={shellRef} className="app-shell">
       <CosmicShellBackdrop />
       <div aria-live="polite" className="sr-only">
         {liveAnnouncement}
@@ -577,17 +580,19 @@ export const App: React.FC = () => {
 
         <main className="app-scroll-container">
           <ScreenErrorBoundary routeKey={route} onFallback2D={() => setPlotMode('2d')}>
-            {route === 'stage' && <StageScreen />}
-            {route === 'verdict' && <VerdictScreen />}
-            {route === 'scenarios' && <ScenariosScreen />}
-            {route === 'truth' && <TruthScreen />}
-            {route === 'reach' && <ReachScreen />}
-            {route === 'replay' && <ReplayScreen />}
-            {route === 'continuity' && <ContinuityScreen />}
-            {route === 'repairs' && <RepairsScreen />}
-            {route === 'stage-manager' && <StageManagerConsoleScreen />}
-            {route === 'settings' && <SettingsScreen />}
-            {route === 'story' && <StoryModeScreen />}
+            <div key={route} className="route-stage-enter">
+              {route === 'stage' && <StageScreen />}
+              {route === 'verdict' && <VerdictScreen />}
+              {route === 'scenarios' && <ScenariosScreen />}
+              {route === 'truth' && <TruthScreen />}
+              {route === 'reach' && <ReachScreen />}
+              {route === 'replay' && <ReplayScreen />}
+              {route === 'continuity' && <ContinuityScreen />}
+              {route === 'repairs' && <RepairsScreen />}
+              {route === 'stage-manager' && <StageManagerConsoleScreen />}
+              {route === 'settings' && <SettingsScreen />}
+              {route === 'story' && <StoryModeScreen />}
+            </div>
           </ScreenErrorBoundary>
         </main>
       </div>

@@ -557,6 +557,7 @@ function StageSceneContent({
 const StageCanvas: React.FC<StageCanvasProps> = (props) => {
   const [paused, setPaused] = useState(typeof document !== 'undefined' ? document.hidden : false);
   const [adaptiveTier, setAdaptiveTier] = useState<QualityTier>(props.qualityTier);
+  const [contextLost, setContextLost] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const labelDomMapRef = useRef<Map<string, HTMLDivElement>>(new Map());
@@ -621,6 +622,16 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
           outputColorSpace: THREE.SRGBColorSpace,
         }}
         onPointerMissed={() => props.onSelectNode(null)}
+        onCreated={({ gl }) => {
+          const dom = gl.domElement;
+          dom.addEventListener('webglcontextlost', (ev) => {
+            ev.preventDefault();
+            setContextLost(true);
+          });
+          dom.addEventListener('webglcontextrestored', () => {
+            setContextLost(false);
+          });
+        }}
       >
         <StageSceneContent
           {...props}
@@ -634,6 +645,27 @@ const StageCanvas: React.FC<StageCanvasProps> = (props) => {
           }
         />
       </Canvas>
+
+      {contextLost && (
+        <div
+          role="status"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            zIndex: 20,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: 'rgba(5, 7, 12, 0.86)',
+            color: '#F3F7FC',
+            fontSize: '13px',
+            padding: '16px',
+            textAlign: 'center',
+          }}
+        >
+          WebGL context paused by GPU. Switch to 2D Plot or reload to restore 3D Stage.
+        </div>
+      )}
 
       {/* Projected 2D label layer with screen-space collision avoidance */}
       <div

@@ -108,3 +108,66 @@ export function useCountUpMetric(target: number, key: string): number {
 
   return val;
 }
+
+/**
+ * Word-by-word kinetic reveal for display headlines (respects prefers-reduced-motion).
+ */
+export function useWordReveal(elRef: RefObject<HTMLElement | null>, triggerKey: string): void {
+  useEffect(() => {
+    const el = elRef.current;
+    if (!el || prefersReducedMotion()) return;
+    const anim = animate(el, {
+      opacity: [0, 1],
+      translateY: [12, 0],
+      duration: 420,
+      ease: 'outCubic',
+    });
+    return () => {
+      anim.revert();
+    };
+  }, [elRef, triggerKey]);
+}
+
+/**
+ * Delegated rAF-throttled pointer sheen updating --mx / --my on interactive surfaces.
+ */
+export function usePointerSheen(rootRef: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const root = rootRef.current;
+    if (
+      !root ||
+      prefersReducedMotion() ||
+      typeof window === 'undefined' ||
+      !window.matchMedia?.('(hover: hover)').matches
+    ) {
+      return;
+    }
+    let rafId = 0;
+    let lastEvent: PointerEvent | null = null;
+
+    const flush = () => {
+      rafId = 0;
+      const ev = lastEvent;
+      if (!ev) return;
+      const target = (ev.target as HTMLElement | null)?.closest?.(
+        '.surface-card, .btn-aurora-pill',
+      ) as HTMLElement | null;
+      if (!target) return;
+      const rect = target.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      target.style.setProperty('--mx', Math.round(ev.clientX - rect.left) + 'px');
+      target.style.setProperty('--my', Math.round(ev.clientY - rect.top) + 'px');
+    };
+
+    const onMove = (ev: PointerEvent) => {
+      lastEvent = ev;
+      if (!rafId) rafId = window.requestAnimationFrame(flush);
+    };
+
+    root.addEventListener('pointermove', onMove, { passive: true });
+    return () => {
+      root.removeEventListener('pointermove', onMove);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [rootRef]);
+}

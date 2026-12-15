@@ -301,6 +301,12 @@ export const StoryModeScreen: React.FC = () => {
 
       {/* Pinned Background Stage or SVG Fallback */}
       <div className="cosmic-viewport-frame">
+        <div className="story-progress-rail" aria-hidden="true">
+          <div
+            className="story-progress-fill"
+            style={{ transform: `scaleX(${Math.max(0.06, scrollProgress)})` }}
+          />
+        </div>
         {webglReady ? (
           <Suspense fallback={<SkeletonPanel lines={5} />}>
             <StageCanvas
