@@ -5,7 +5,7 @@ Real Target: **Dec 21, 2026 EOD IST** (Buffer: Dec 22; Hard Close: Dec 23, 01:30
 ## Phases & Gates
 - [x] **F0 BASELINE**: `npm run verify` green (28 backend + 7 UI/axe tests), Node `v24.17.0`, Forge CLI `14.2.0` logged in, `manifest.yml` registered (`bdc8d76e-4bdc-405a-a726-aa869f4352db`), NOT-DONE rows & K1–K13 catalogued.
 - [ ] **F1 TOOLCHAIN, REGISTER, FIRST DEPLOY**: Provision Rovo-enabled demo site (`forge site provision`, human), `forge install` on Jira + Confluence, verify Jira global page opens in real Jira & capability probe reports honest LIVE/FALLBACK.
-- [ ] **F2 MANIFEST & SCOPE HARDENING (K3, K12)**: Remove broad/unused admin/delete/write scopes, add `scripts/auditScopes.ts` in `verify`, update `docs/PERMISSIONS.md`, verify `forge lint` + backend handler exports.
+- [x] **F2 MANIFEST & SCOPE HARDENING (K3, K12)**: Remove broad/unused admin/delete/write scopes, add `scripts/auditScopes.ts` in `verify`, update `docs/PERMISSIONS.md`, verify `forge lint` + backend handler exports.
 - [ ] **F3 BUILD-TIME SEPARATION & SANDBOX CLARITY (K4, K5, K6, K7)**: Separate `forge` vs `vercel` build targets (`VITE_APP_TARGET`), bundle-grep check in `verify` proving zero sandbox code in Forge build, honest Vercel landing page (`/`) + `/sandbox`, jargon removal, `llmAdapter.ts` zero-fact-ID test, offline vs live benchmark labelling.
 - [ ] **F4 LIVE SEEDER & TRUTH ENGINE**: Live seed/reload/remove/re-load on real Atlassian site, real edit -> 1 deduped `DriftEvent`, approval claim flip.
 - [ ] **F5 LIVE REHEARSALS WITH FORGE LLM**: Live `@forge/llm` rehearsals, 5 fresh-seed runs, 0 false passes on critical facts, `docs/COST.md` + per-installation kill-switch & caps.

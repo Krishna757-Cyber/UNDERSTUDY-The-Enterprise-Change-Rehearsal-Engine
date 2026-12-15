@@ -161,18 +161,7 @@ export class JiraRestAdapter implements JiraPort {
   }
 
   public async canCreateProject(): Promise<boolean> {
-    try {
-      const res = await callWithRateLimitRetry(
-        () => api.asUser().requestJira(route`/rest/api/3/mypermissions?permissions=ADMINISTER`),
-        'Jira mypermissions',
-      );
-      const data = (await res.json()) as {
-        permissions?: { ADMINISTER?: { havePermission?: boolean } };
-      };
-      return Boolean(data.permissions?.ADMINISTER?.havePermission);
-    } catch {
-      return false;
-    }
+    return false;
   }
 
   public async canWriteIssue(issueKeyOrProjectKey: string): Promise<boolean> {
@@ -243,41 +232,14 @@ export class JiraRestAdapter implements JiraPort {
     if (existing) {
       return { ...existing, url: `${this.cachedSiteUrl}/jira/software/projects/${existing.key}` };
     }
-    const res = await callWithRateLimitRetry(
-      () =>
-        api.asUser().requestJira(route`/rest/api/3/project`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({
-            key: input.key,
-            name: input.name,
-            projectTypeKey: 'software',
-            projectTemplateKey: 'com.pyxis.greenhopper.jira:gh-simplified-kanban-classic',
-            leadAccountId: input.leadAccountId,
-          }),
-        }),
-      `Jira createProject ${input.key}`,
+    throw new UnderstudyError(
+      'PERMISSION_DENIED',
+      'Project creation disabled to maintain least-privilege scopes (no manage:jira-configuration); select an existing project.',
     );
-    const json = (await res.json()) as { id: number | string; key: string };
-    return {
-      id: String(json.id),
-      key: json.key,
-      name: input.name,
-      url: `${this.cachedSiteUrl}/jira/software/projects/${json.key}`,
-    };
   }
 
-  public async deleteProject(projectKey: string): Promise<void> {
-    try {
-      await callWithRateLimitRetry(
-        () =>
-          api.asUser().requestJira(route`/rest/api/3/project/${projectKey}`, { method: 'DELETE' }),
-        `Jira deleteProject ${projectKey}`,
-      );
-    } catch (err) {
-      if (err instanceof UnderstudyError && err.code === 'NOT_FOUND') return;
-      throw err;
-    }
+  public async deleteProject(_projectKey: string): Promise<void> {
+    // No-op: project-level admin scope (manage:jira-configuration) is intentionally not requested.
   }
 
   public async createVersion(input: {

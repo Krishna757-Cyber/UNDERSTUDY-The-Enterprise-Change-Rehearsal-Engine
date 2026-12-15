@@ -1,36 +1,27 @@
-# UNDERSTUDY — Permissions & Scopes Justification
+# UNDERSTUDY — Permissions & Least-Privilege Scopes (K3)
 
-Every permission scope declared in `manifest.yml` follows least-privilege principles: all content reads, rehearsals, demo seeding, and repair write-backs execute under `api.asUser()`. App-level calls (`api.asApp()`) are strictly limited to app-owned KVS storage, asynchronous queues, triggers, and stored-verdict reads inside the synchronous workflow validator.
+All content retrieval, rehearsals, and repair write-backs execute strictly as the acting user (`api.asUser()`). `api.asApp()` is used only for app-owned `@forge/kvs` plumbing, async queue consumers, scheduled triggers, and precomputed stored-verdict reads in `jira:workflowValidator`.
 
-| Scope | Principal | Justification (One-Line) |
-| :--- | :--- | :--- |
-| `storage:app` | `asApp` | Persist scenarios, claims, drift events, rehearsal excerpts/hashes, repair drafts, waivers, and append-only audit logs in `@forge/kvs`. |
-| `read:jira-work` | `asUser` | Read Jira issues, statuses, links, comments, versions, and JQL search results during rehearsals, Truth checks, and Footprint mapping. |
-| `write:jira-work` | `asUser` | Apply human-approved Jira comments, review issues, and `[Understudy Demo]` issue creation/cleanup. |
-| `read:jira-user` | `asUser` | Identify the acting user (`accountId` / display name) for `asUser` permission filtering, continuity consent, and audit attribution. |
-| `manage:jira-project` | `asUser` | Create and cleanly remove the isolated `[Understudy Demo]` project (`PAYDEMO`) when the user has admin rights; degrades gracefully to an existing project if absent. |
-| `manage:jira-configuration` | `asUser` | Create and delete fix versions (`Payments 3.2 - International`) during `[Understudy Demo]` setup/removal and inspect project configuration. |
-| `read:confluence-content.all` | `asUser` | Read Confluence page storage bodies via CQL search responses when building audience-scoped rehearsal context and Truth checks. |
-| `read:confluence-content.summary` | `asUser` | Retrieve Confluence page metadata and summaries in cross-product CQL searches. |
-| `read:confluence-space.summary` | `asUser` | Enumerate Confluence spaces to match audience scopes and prompt repair destinations. |
-| `write:confluence-content` | `asUser` | Write human-approved repair patches, published Readiness Reports, and demo pages cleanly via Confluence REST. |
-| `read:page:confluence` | `asUser` | Fetch Confluence REST v2 pages (`storage` format and version numbers) for Claims parsing, Drift detection, and Rehearsal retrieval. |
-| `write:page:confluence` | `asUser` | Update or create Confluence pages after human repair approval or explicit Readiness Report publication. |
-| `delete:page:confluence` | `asUser` | Cleanly remove `[Understudy Demo]` and `[Understudy Benchmark]` sandbox Confluence pages during teardown. |
-| `search:confluence` | `asUser` | Run targeted audience-scoped CQL queries (`GET /wiki/rest/api/content/search`) during rehearsal candidate retrieval. |
-| `read:space:confluence` | `asUser` | Resolve numeric Confluence `spaceId` from `spaceKey` before REST v2 page creation. |
-| `write:space:confluence` | `asUser` | Provision the isolated `[Understudy Demo]` Confluence space (`UDEMO`) on fresh demo sites when permitted; falls back to an existing space otherwise. |
-| `read:servicedesk-request` | `asUser` | Optional probe and read of JSM requests for Support audience rehearsal scope when JSM is installed; surfaces `UNAVAILABLE` gracefully when absent. |
-| `read:graph:issue:jira` | `asUser` | Query Teamwork Graph Jira work-item relationships for Impact Map and Continuity Footprint (`LIVE` when permitted, `FALLBACK` to REST otherwise). |
-| `read:graph:page:confluence` | `asUser` | Query Teamwork Graph Confluence authorship/viewing edges for Impact Map and Continuity Footprint (`LIVE` or `FALLBACK`). |
-| `read:graph:user:atlassian` | `asUser` | Traverse Teamwork Graph user-to-work and user-to-content curated queries as the acting user. |
-| `read:graph:team:atlassian` | `asUser` | Resolve team boundaries on Teamwork Graph edges when available. |
-| `read:graph:project:jira` | `asUser` | Traverse Jira project nodes linked to scenarios in Teamwork Graph curated queries. |
-| `read:graph:version:jira` | `asUser` | Traverse Jira version nodes linked to release scenarios in Teamwork Graph curated queries. |
-| `read:graph:space:confluence` | `asUser` | Traverse Confluence space nodes when building Teamwork Graph impact relationships. |
+## Declared Scopes (17 Minimal, `@forge/lint`-Verified Scopes)
 
-## Security & Privacy Notes
+Removed site-admin scope (`manage:jira-configuration`), redundant classic Confluence scopes (`read:confluence-content.all`, `read:confluence-space.summary`, `write:confluence-content`), and unused Teamwork Graph scopes (`read:graph:team:atlassian`, `read:graph:project:jira`, `read:graph:version:jira`). Enforced automatically by `npm run audit:scopes` (`scripts/auditScopes.ts`).
 
-- **Multi-product Compatibility (`app.compatibility`)**: `jira: required: true`, `confluence: required: false`. Understudy works even if Confluence or JSM is unavailable on a site.
-- **No External Egress**: Understudy declares zero external `permissions.external` network egress; all AI inference uses Atlassian-hosted Forge LLM (`llm: model: [claude]`).
-- **Continuity Privacy**: Private guided-handover answers require explicit subject opt-in and are excluded from `who-knows` MCP responses.
+| Scope | Justification (Verified API Call / Trigger) |
+| :--- | :--- |
+| `storage:app` | Persist scenarios, claims, rehearsal excerpts/hashes, verdicts, waivers, and audit events in `@forge/kvs`. |
+| `read:jira-work` | Read Jira issues, epics, fix versions, links, and JQL search (`/rest/api/3/search/jql`). |
+| `write:jira-work` | Create/transition/comment on `[Understudy Demo]` issues and apply human-approved Jira repairs. |
+| `read:jira-user` | Identify acting user (`/rest/api/3/myself`) and check `mypermissions` before showing Approve buttons. |
+| `manage:jira-project` | Create/remove `[Understudy Demo]` fix versions (`POST/DELETE /rest/api/3/version`); degrades gracefully if user lacks project-admin permission. |
+| `read:confluence-content.summary` | Required by Forge product triggers `avi:confluence:created:page` and `avi:confluence:updated:page`. |
+| `read:page:confluence` | Fetch Confluence decision tables, runbooks, FAQs, and version numbers (`/wiki/api/v2/pages/{id}`). |
+| `write:page:confluence` | Apply human-approved Repair proposals and publish Readiness Reports (`/wiki/api/v2/pages`). |
+| `delete:page:confluence` | Clean removal of `[Understudy Demo]` and `[Understudy Benchmark]` pages via `SeedManifest`. |
+| `read:space:confluence` | List accessible spaces (`/wiki/api/v2/spaces`) for audience scoping and demo seeding. |
+| `write:space:confluence` | Create isolated `[Understudy Demo]` / `[Understudy Benchmark]` Confluence spaces (`POST /wiki/api/v2/spaces`); falls back to existing space if denied. |
+| `search:confluence` | Targeted CQL retrieval (`/wiki/rest/api/content/search`) scoped by audience spaces. |
+| `read:servicedesk-request` | Probe JSM availability and include visible JSM context in Support rehearsals (`FALLBACK` if absent). |
+| `read:graph:issue:jira` | Query `JiraWorkItem` edges via `requestTeamworkGraph` when `LIVE`. |
+| `read:graph:page:confluence` | Query `ConfluencePage` authorship/contribution edges via `requestTeamworkGraph` when `LIVE`. |
+| `read:graph:user:atlassian` | Resolve user ARI context for `atlassianUserAssignedJiraWorkItems` / `atlassianUserContent` / `atlassianUserRecentlyViewed`. |
+| `read:graph:space:confluence` | Read `space { key name }` on TWG `ConfluencePage` nodes for audience scope matching. |

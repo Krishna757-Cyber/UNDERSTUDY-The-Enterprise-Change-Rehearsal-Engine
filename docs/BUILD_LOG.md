@@ -33,3 +33,8 @@
 - Confirmed Node `v24.17.0`, Forge CLI `14.2.0` logged in, `app.id` registered (`bdc8d76e-4bdc-405a-a726-aa869f4352db`), `forge install list` = not installed yet.
 - `npm run verify` green (28 backend + 7 UI/axe tests, 0 Forge lint errors).
 - Created `docs/FINISH_CHECKLIST.md` and `docs/evidence/LIVE/F0/baseline.txt`.
+
+## 2026-12-16 04:46 +05:30 — F2 Manifest & Scope Hardening
+- Removed manage:jira-configuration, redundant classic Confluence scopes, and unused TWG scopes ( ->  minimal scopes).
+- Updated src/adapters/jiraAdapter.ts so canCreateProject() returns alse and createProject/deleteProject never call admin endpoints.
+- Added scripts/auditScopes.ts (pm run audit:scopes in erify) and updated docs/PERMISSIONS.md.

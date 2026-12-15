@@ -1,0 +1,5 @@
+F2 Scope & Handler Audit (2026-12-16 04:46 +05:30)
+Scopes reduced: 24 -> 17 minimal scopes (removed manage:jira-configuration, redundant classic Confluence scopes, unused TWG scopes).
+audit:scopes: PASSED (17 minimal scopes, 8 handlers verified)
+forge lint: 0 errors, 1 non-blocking warning (app.rovo future Jan 5 2027 notice)
+npm run verify: PASSED
