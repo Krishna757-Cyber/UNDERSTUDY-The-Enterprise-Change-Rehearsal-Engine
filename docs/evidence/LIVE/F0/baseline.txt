@@ -1,0 +1,7 @@
+F0 BASELINE — 2026-12-16 04:40 +05:30 (5.8 days to Dec 21 EOD IST)
+Node: v24.17.0
+Forge CLI: 14.2.0 (Logged in: Krishna Gopal Rathore / krishnagopalrathore757@gmail.com)
+App ID: ari:cloud:ecosystem::app/bdc8d76e-4bdc-405a-a726-aa869f4352db (deployed production v2.0.0)
+forge install list: The app is not installed anywhere.
+npm run verify: PASSED (typecheck, eslint, prettier, forge:lint 0 errors/0 warnings across 44 files, 28 backend Vitest tests, 7 UI/axe-core Vitest tests, Vite production builds).
+NOT-DONE (live) rows in docs/TRACEABILITY.md: REQ-03 (live LLM), REQ-04 (live TWG/FALLBACK on site), REQ-09 (live gate attach), REQ-11 (live Rovo/MCP), REQ-12 (live LLM benchmark), REQ-13 (in-Jira iframe FPS), REQ-15 (2nd fresh site install + video).

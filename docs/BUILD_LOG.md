@@ -27,3 +27,9 @@
 - System clock checked: `2026-12-14 10:33 +05:30` (**7.6 days remaining** to Dec 21 EOD IST real target; Dec 22 buffer; Dec 23 1:30 am IST close). Applied Deadline Guard in `docs/DECISIONS.md`.
 - Reconciled `UNDERSTUDY_BRIEF.md` with v3 Sections A, 17, 18; added `npm run verify` to `package.json`; created `docs/DECISIONS.md` and `docs/TRACEABILITY.md` with zero silent omissions.
 - Completed visual & UX parity polish across sidebar, header, multi-ribbon waves, smoked-glass 3D pillars, spotlight triptych, and full-bleed Stage viewport.
+
+## 2026-12-16 04:40 +05:30 — F0 Finish Baseline
+- Clock checked: `2026-12-16 04:40 +05:30` (**5.8 days** to Dec 21 EOD IST real target; Dec 22 buffer).
+- Confirmed Node `v24.17.0`, Forge CLI `14.2.0` logged in, `app.id` registered (`bdc8d76e-4bdc-405a-a726-aa869f4352db`), `forge install list` = not installed yet.
+- `npm run verify` green (28 backend + 7 UI/axe tests, 0 Forge lint errors).
+- Created `docs/FINISH_CHECKLIST.md` and `docs/evidence/LIVE/F0/baseline.txt`.
