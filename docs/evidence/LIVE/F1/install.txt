@@ -1,0 +1,6 @@
+F1 Install Evidence (2026-12-16 08:56 +05:30)
+Site: https://one-atlas-zajw.atlassian.net (active, expires 2027-03-16)
+App ID: ari:cloud:ecosystem::app/bdc8d76e-4bdc-405a-a726-aa869f4352db (v3.0.0 production)
+Jira: Installed (https://one-atlas-zajw.atlassian.net/jira/apps/bdc8d76e-4bdc-405a-a726-aa869f4352db/baceb410-f1b2-4c2a-b010-06a8f57c3837)
+Confluence: Installed
+Live UI verified in Jira: JIRA LIVE, LLM LIVE, TWG FALLBACK
