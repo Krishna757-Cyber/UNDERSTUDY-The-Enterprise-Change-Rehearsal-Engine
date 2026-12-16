@@ -349,7 +349,12 @@ function parseJsonObject(raw: string): unknown {
     firstBrace !== -1 && lastBrace > firstBrace
       ? candidate.slice(firstBrace, lastBrace + 1)
       : candidate;
-  return JSON.parse(slice);
+  try {
+    return JSON.parse(slice);
+  } catch {
+    const cleaned = slice.replace(/,\s*([}\]])/g, '$1').replace(/\r?\n|\t/g, ' ');
+    return JSON.parse(cleaned);
+  }
 }
 
 export function verifyModelFactFindings(input: {
@@ -714,7 +719,9 @@ export async function runSingleRehearsalTest(input: {
       summary: verified.summary,
     };
     await input.repo.saveRun(run);
-    await input.repo.setCachedRun(cacheKey, run);
+    if (run.outcome !== 'ERROR' && !(run.summary ?? '').includes('invalid JSON')) {
+      await input.repo.setCachedRun(cacheKey, run);
+    }
     await input.repo.appendAudit({
       actor: input.actingAccountId,
       action: 'REHEARSAL_RUN_COMPLETED',

@@ -131,6 +131,10 @@ function mapRawIssue(raw: RawJiraIssue, siteBaseHint = ''): JiraIssueRecord {
 
 export class JiraRestAdapter implements JiraPort {
   private cachedSiteUrl = '';
+  private cachedProjectIssueTypes = new Map<
+    string,
+    Array<{ id: string; name: string; subtask?: boolean }>
+  >();
 
   public async probe(): Promise<ProbeResult> {
     try {
@@ -391,6 +395,34 @@ export class JiraRestAdapter implements JiraPort {
     return collected;
   }
 
+  private async resolveIssueTypeName(projectKey: string, requested?: string): Promise<string> {
+    let types = this.cachedProjectIssueTypes.get(projectKey);
+    if (!types) {
+      try {
+        const res = await callWithRateLimitRetry(
+          () => api.asUser().requestJira(route`/rest/api/3/project/${projectKey}`),
+          `Jira project issueTypes ${projectKey}`,
+        );
+        const json = (await res.json()) as {
+          issueTypes?: Array<{ id: string; name: string; subtask?: boolean }>;
+        };
+        types = (json.issueTypes ?? []).filter((t) => !t.subtask);
+        this.cachedProjectIssueTypes.set(projectKey, types);
+      } catch {
+        types = [];
+      }
+    }
+    if (types.length === 0) return requested ?? 'Task';
+    const want = (requested ?? 'Task').toLowerCase();
+    const exact = types.find((t) => t.name.toLowerCase() === want);
+    if (exact) return exact.name;
+    for (const fallback of ['task', 'story', 'bug', 'issue']) {
+      const match = types.find((t) => t.name.toLowerCase() === fallback);
+      if (match) return match.name;
+    }
+    return types[0]!.name;
+  }
+
   public async createIssue(input: {
     projectKey: string;
     summary: string;
@@ -406,22 +438,40 @@ export class JiraRestAdapter implements JiraPort {
       project: { key: input.projectKey },
       summary: input.summary,
       description: textToAdf(input.descriptionText),
-      issuetype: { name: input.issueTypeName ?? 'Task' },
+      issuetype: { name: await this.resolveIssueTypeName(input.projectKey, input.issueTypeName) },
       ...(input.labels ? { labels: input.labels } : {}),
       ...(input.assigneeAccountId ? { assignee: { accountId: input.assigneeAccountId } } : {}),
       ...(input.parentKey ? { parent: { key: input.parentKey } } : {}),
       ...(input.fixVersionId ? { fixVersions: [{ id: input.fixVersionId }] } : {}),
       ...(input.dueDate ? { duedate: input.dueDate } : {}),
     };
-    const res = await callWithRateLimitRetry(
-      () =>
-        api.asUser().requestJira(route`/rest/api/3/issue`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ fields }),
-        }),
-      `Jira createIssue ${input.summary}`,
-    );
+    let res: Awaited<ReturnType<ReturnType<typeof api.asUser>['requestJira']>>;
+    try {
+      res = await callWithRateLimitRetry(
+        () =>
+          api.asUser().requestJira(route`/rest/api/3/issue`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ fields }),
+          }),
+        `Jira createIssue ${input.summary}`,
+      );
+    } catch (err) {
+      if (input.parentKey && err instanceof UnderstudyError && err.message.includes('HTTP 400')) {
+        const { parent: _dropped, ...withoutParent } = fields;
+        res = await callWithRateLimitRetry(
+          () =>
+            api.asUser().requestJira(route`/rest/api/3/issue`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify({ fields: withoutParent }),
+            }),
+          `Jira createIssue ${input.summary} (no parent)`,
+        );
+      } else {
+        throw err;
+      }
+    }
     const created = (await res.json()) as { key: string };
     return this.getIssue(created.key);
   }

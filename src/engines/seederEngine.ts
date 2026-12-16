@@ -192,125 +192,85 @@ export async function seedDemoWorkspace(input: {
     title: epic.summary,
   });
 
-  const securityIssue = await input.deps.jira.createIssue({
-    projectKey,
-    summary: '[Understudy Demo] Security & PCI compliance approval for Provider A',
-    descriptionText:
-      'Annual PCI DSS & data residency verification for Provider A EU-Central cluster.',
-    labels: ['understudy-demo', 'security'],
-    assigneeAccountId: user.accountId,
-    parentKey: epic.key,
-    fixVersionId: version.id,
-    dueDate: futureIsoDate(3),
-  });
-  objects.push({
-    type: 'JIRA_ISSUE',
-    id: securityIssue.id,
-    key: securityIssue.key,
-    url: securityIssue.url,
-    title: securityIssue.summary,
-  });
-
-  await input.deps.jira
-    .updateIssue(securityIssue.key, { statusName: 'Done' })
-    .catch(() => undefined);
-
-  const releaseApproval = await input.deps.jira.createIssue({
-    projectKey,
-    summary: '[Understudy Demo] Release approval: Payments 3.2',
-    descriptionText:
-      'Change Advisory Board release sign-off. Transition to Done/Approved or apply the "approved" label to grant approval.',
-    labels: ['understudy-demo', 'release-approval'],
-    assigneeAccountId: user.accountId,
-    parentKey: epic.key,
-    fixVersionId: version.id,
-    dueDate: targetDate,
-  });
-  objects.push({
-    type: 'JIRA_ISSUE',
-    id: releaseApproval.id,
-    key: releaseApproval.key,
-    url: releaseApproval.url,
-    title: releaseApproval.summary,
-  });
-
-  const acmeCommitment = await input.deps.jira.createIssue({
-    projectKey,
-    summary: '[Understudy Demo] Customer Commitment: ACME GmbH needs SEPA by Dec 20',
-    descriptionText:
-      'Commercial commitment: ACME GmbH contractually requires SEPA Instant payouts live by 2026-12-20. Sales Ops contact: enterprise-ops.',
-    labels: ['understudy-demo', 'customer-commitment'],
-    assigneeAccountId: user.accountId,
-    parentKey: epic.key,
-    fixVersionId: version.id,
-  });
-  objects.push({
-    type: 'JIRA_ISSUE',
-    id: acmeCommitment.id,
-    key: acmeCommitment.key,
-    url: acmeCommitment.url,
-    title: acmeCommitment.summary,
-  });
-
-  const nordPayCommitment = await input.deps.jira.createIssue({
-    projectKey,
-    summary: '[Understudy Demo] Customer Commitment: NordPay ASA EUR settlement cutoff',
-    descriptionText: 'NordPay ASA requires EUR settlement cutover confirmation at 16:00 UTC.',
-    labels: ['understudy-demo', 'customer-commitment'],
-    assigneeAccountId: user.accountId,
-    parentKey: epic.key,
-    fixVersionId: version.id,
-  });
-  objects.push({
-    type: 'JIRA_ISSUE',
-    id: nordPayCommitment.id,
-    key: nordPayCommitment.key,
-    url: nordPayCommitment.url,
-    title: nordPayCommitment.summary,
-  });
-
-  const handoff1 = await input.deps.jira.createIssue({
-    projectKey,
-    summary: '[Understudy Demo] Handoff: Provider A webhook key rotation procedure',
-    descriptionText: 'Unowned operational handoff task for rotating Provider A signing secrets.',
-    labels: ['understudy-demo', 'handoff-task'],
-    parentKey: epic.key,
-    fixVersionId: version.id,
-  });
-  objects.push({
-    type: 'JIRA_ISSUE',
-    id: handoff1.id,
-    key: handoff1.key,
-    url: handoff1.url,
-    title: handoff1.summary,
-  });
-
-  const handoff2 = await input.deps.jira.createIssue({
-    projectKey,
-    summary: '[Understudy Demo] Handoff: Settlement reconciliation dead-letter replay',
-    descriptionText: 'Unowned operational handoff task for replaying failed settlement events.',
-    labels: ['understudy-demo', 'handoff-task'],
-    parentKey: epic.key,
-    fixVersionId: version.id,
-  });
-  objects.push({
-    type: 'JIRA_ISSUE',
-    id: handoff2.id,
-    key: handoff2.key,
-    url: handoff2.url,
-    title: handoff2.summary,
-  });
-
-  const changeRequest = await input.deps.jira.createIssue({
-    projectKey,
-    summary: '[Understudy Demo] Add JPY payouts to the international launch',
-    descriptionText:
-      'Proposed scope change prior to approval: route JPY cross-border payouts through Provider A alongside EUR/GBP.',
-    labels: ['understudy-demo', 'proposed-change'],
-    assigneeAccountId: user.accountId,
-    parentKey: epic.key,
-    fixVersionId: version.id,
-  });
+  const [
+    securityIssue,
+    releaseApproval,
+    acmeCommitment,
+    nordPayCommitment,
+    handoff1,
+    handoff2,
+    changeRequest,
+  ] = await Promise.all([
+    input.deps.jira.createIssue({
+      projectKey,
+      summary: '[Understudy Demo] Security & PCI compliance approval for Provider A',
+      descriptionText:
+        'Security review tracking Provider A API v3 data residency (EU Frankfurt) and token rotation.',
+      labels: ['understudy-demo', 'security', 'approval'],
+      assigneeAccountId: user.accountId,
+      parentKey: epic.key,
+      fixVersionId: version.id,
+      dueDate: targetDate,
+    }),
+    input.deps.jira.createIssue({
+      projectKey,
+      summary: '[Understudy Demo] Release Approval — Payments 3.2 International Launch',
+      descriptionText:
+        'CAB / Release Manager approval gate for Payments 3.2 International Launch. Transition to Approved/Done after readiness checks pass.',
+      labels: ['understudy-demo', 'release-approval'],
+      assigneeAccountId: user.accountId,
+      parentKey: epic.key,
+      fixVersionId: version.id,
+      dueDate: targetDate,
+    }),
+    input.deps.jira.createIssue({
+      projectKey,
+      summary: '[Understudy Demo] Customer Commitment: ACME GmbH needs SEPA by Dec 20',
+      descriptionText:
+        'ACME GmbH enterprise commitment: SEPA Instant EUR settlement required by Dec 20 with Provider A failover SLA 99.95%.',
+      labels: ['understudy-demo', 'customer-commitment', 'sales-ops'],
+      assigneeAccountId: user.accountId,
+      parentKey: epic.key,
+      fixVersionId: version.id,
+    }),
+    input.deps.jira.createIssue({
+      projectKey,
+      summary: '[Understudy Demo] Customer Commitment: NordPay AS needs NOK settlement',
+      descriptionText: 'NordPay AS commitment: NOK cross-border payouts enabled in Phase 1 launch.',
+      labels: ['understudy-demo', 'customer-commitment', 'sales-ops'],
+      assigneeAccountId: user.accountId,
+      parentKey: epic.key,
+      fixVersionId: version.id,
+    }),
+    input.deps.jira.createIssue({
+      projectKey,
+      summary: '[Understudy Demo] Handoff: Provider A webhook key rotation procedure',
+      descriptionText:
+        'Operational handoff task for webhook signing secret rotation. Needs confirmed secondary owner.',
+      labels: ['understudy-demo', 'handoff'],
+      parentKey: epic.key,
+      fixVersionId: version.id,
+    }),
+    input.deps.jira.createIssue({
+      projectKey,
+      summary: '[Understudy Demo] Handoff: Settlement reconciliation batch escalation',
+      descriptionText:
+        'Operational handoff task for T+1 settlement mismatch escalation. Needs confirmed secondary owner.',
+      labels: ['understudy-demo', 'handoff'],
+      parentKey: epic.key,
+      fixVersionId: version.id,
+    }),
+    input.deps.jira.createIssue({
+      projectKey,
+      summary: '[Understudy Demo] Add JPY payouts to the international launch',
+      descriptionText:
+        'Proposed pre-commit scope change: enable JPY corridor via Provider A v3 before Friday cutover.',
+      labels: ['understudy-demo', 'proposed-change'],
+      assigneeAccountId: user.accountId,
+      parentKey: epic.key,
+      fixVersionId: version.id,
+    }),
+  ]);
   objects.push({
     type: 'JIRA_ISSUE',
     id: changeRequest.id,
@@ -338,6 +298,8 @@ export async function seedDemoWorkspace(input: {
     'Finalize launch communications checklist',
   ];
 
+  await input.deps.jira.updateIssue(securityIssue.key, { statusName: 'Done' });
+
   const allIssueKeys = [
     epic.key,
     securityIssue.key,
@@ -349,24 +311,31 @@ export async function seedDemoWorkspace(input: {
     changeRequest.key,
   ];
 
-  for (const title of supportingTasks) {
-    const task = await input.deps.jira.createIssue({
-      projectKey,
-      summary: `[Understudy Demo] ${title}`,
-      descriptionText: `Work item under ${epic.key} for Payments 3.2 International Launch.`,
-      labels: ['understudy-demo'],
-      assigneeAccountId: user.accountId,
-      parentKey: epic.key,
-      fixVersionId: version.id,
-    });
-    allIssueKeys.push(task.key);
-    objects.push({
-      type: 'JIRA_ISSUE',
-      id: task.id,
-      key: task.key,
-      url: task.url,
-      title: task.summary,
-    });
+  for (let i = 0; i < supportingTasks.length; i += 6) {
+    const batch = supportingTasks.slice(i, i + 6);
+    const createdBatch = await Promise.all(
+      batch.map((title) =>
+        input.deps.jira.createIssue({
+          projectKey,
+          summary: `[Understudy Demo] ${title}`,
+          descriptionText: `Work item under ${epic.key} for Payments 3.2 International Launch.`,
+          labels: ['understudy-demo'],
+          assigneeAccountId: user.accountId,
+          parentKey: epic.key,
+          fixVersionId: version.id,
+        }),
+      ),
+    );
+    for (const task of createdBatch) {
+      allIssueKeys.push(task.key);
+      objects.push({
+        type: 'JIRA_ISSUE',
+        id: task.id,
+        key: task.key,
+        url: task.url,
+        title: task.summary,
+      });
+    }
   }
 
   await input.deps.jira
@@ -410,77 +379,52 @@ export async function seedDemoWorkspace(input: {
     title: apiNotes.title,
   });
 
-  const dec024 = await input.deps.confluence.createPage({
-    spaceId,
-    title: '[Understudy Demo] DEC-024 Use Provider A for international payments',
-    storageBody: buildDec024StorageHtml({
-      apiNotesPageId: apiNotes.id,
-      apiNotesVersion: apiNotes.versionNumber,
-      securityIssueKey: securityIssue.key,
-      releaseApprovalIssueKey: releaseApproval.key,
-      versionId: version.id,
-      targetDate,
-      ownerAccountId: user.accountId,
+  const [dec024, launchPlan, supportFaq, runbook, leadNotes] = await Promise.all([
+    input.deps.confluence.createPage({
+      spaceId,
+      title: '[Understudy Demo] DEC-024 Use Provider A for international payments',
+      storageBody: buildDec024StorageHtml({
+        apiNotesPageId: apiNotes.id,
+        apiNotesVersion: apiNotes.versionNumber,
+        securityIssueKey: securityIssue.key,
+        releaseApprovalIssueKey: releaseApproval.key,
+        versionId: version.id,
+        targetDate,
+        ownerAccountId: user.accountId,
+      }),
     }),
-  });
-  objects.push({ type: 'CONFLUENCE_PAGE', id: dec024.id, url: dec024.url, title: dec024.title });
-
-  const launchPlan = await input.deps.confluence.createPage({
-    spaceId,
-    title: '[Understudy Demo] Payments 3.2 Launch Plan',
-    storageBody: [
-      '<h1>Payments 3.2 International Launch Plan</h1>',
-      `<p>Target release: ${targetDate}. Epic: ${epic.key}. Release approval: ${releaseApproval.key}.</p>`,
-      '<p>Affected audiences: Support, Sales Ops, On-call SRE, Leadership.</p>',
-    ].join('\n'),
-  });
-  objects.push({
-    type: 'CONFLUENCE_PAGE',
-    id: launchPlan.id,
-    url: launchPlan.url,
-    title: launchPlan.title,
-  });
-
-  // Support FAQ GENUINELY lacks supported countries list!
-  const supportFaq = await input.deps.confluence.createPage({
-    spaceId,
-    title: '[Understudy Demo] Support FAQ — International Payments',
-    storageBody: [
-      '<h1>Customer Support FAQ: Payments 3.2</h1>',
-      '<p>Settlement rails: SEPA Instant and SWIFT gpi. Daily cutoff is 16:00 UTC.</p>',
-      '<p>Escalation channel: #payments-support-escalations.</p>',
-      '<p>Note: Country eligibility matrix pending final compliance export.</p>',
-    ].join('\n'),
-  });
-  objects.push({
-    type: 'CONFLUENCE_PAGE',
-    id: supportFaq.id,
-    url: supportFaq.url,
-    title: supportFaq.title,
-  });
-
-  // On-call runbook GENUINELY lacks rollback steps!
-  const runbook = await input.deps.confluence.createPage({
-    spaceId,
-    title: '[Understudy Demo] On-call Runbook — Payments 3.2',
-    storageBody: [
-      '<h1>On-call Runbook: Payments Gateway</h1>',
-      '<p>Service owner: Payments Platform team. SLO: 99.95% payout completion.</p>',
-      '<p>Dashboard: payment-gw-latency-eu. Alert routing: PagerDuty primary.</p>',
-      '<p>Rollback section: TBD after canary ring sign-off.</p>',
-    ].join('\n'),
-  });
-  objects.push({ type: 'CONFLUENCE_PAGE', id: runbook.id, url: runbook.url, title: runbook.title });
-
-  const leadNotes = await input.deps.confluence.createPage({
-    spaceId,
-    title: '[Understudy Demo] Payments Lead Operational Notes',
-    storageBody: [
-      '<h1>Payments Lead Operational Notes</h1>',
-      '<p>Private run-of-show checkpoints maintained by the payments lead.</p>',
-      '<p>Manual treasury liquidity override requires provider portal token held by lead.</p>',
-    ].join('\n'),
-  });
+    input.deps.confluence.createPage({
+      spaceId,
+      title: '[Understudy Demo] Payments 3.2 Launch Plan',
+      storageBody: `<h1>Payments 3.2 Launch Plan</h1>
+<p>Cutover window: ${targetDate} 22:00 UTC. Epics: ${epic.key}. Decision: DEC-024.</p>
+<p>Primary release owner: ${user.displayName}. Comms channel: #payments-32-launch.</p>`,
+    }),
+    input.deps.confluence.createPage({
+      spaceId,
+      title: '[Understudy Demo] International Payments Support FAQ',
+      storageBody: `<h1>International Payments Support FAQ</h1>
+<p>Overview: Payments 3.2 introduces cross-border settlement via Provider A.</p>
+<p>SLA: Tier-1 escalation to Payments On-call within 15 minutes.</p>
+<p><em>Note: Country availability matrix is pending final publication.</em></p>`,
+    }),
+    input.deps.confluence.createPage({
+      spaceId,
+      title: '[Understudy Demo] Payments On-Call Runbook',
+      storageBody: `<h1>Payments On-Call Runbook</h1>
+<p>Alerts: Monitor settlement_latency_p95 &gt; 1200ms and webhook_5xx_rate &gt; 1%.</p>
+<p>Escalation: Page Payments Primary via PagerDuty schedule PAY-ONCALL.</p>
+<p><em>Note: Feature-flag rollback procedure is not yet documented here.</em></p>`,
+    }),
+    input.deps.confluence.createPage({
+      spaceId,
+      title: '[Understudy Demo] Payments Lead Operational Notes',
+      storageBody: `<h1>Payments Lead Operational Notes</h1>
+<p>Author: ${user.displayName} (sole contributor).</p>
+<p>Known gotcha: Provider A sandbox keys expire every 90 days; production vault rotation requires dual-control ticket.</p>
+<p>Stand-in guidance: Check DEC-024 before toggling corridor flags.</p>`,
+    }),
+  ]);
   objects.push({
     type: 'CONFLUENCE_PAGE',
     id: leadNotes.id,

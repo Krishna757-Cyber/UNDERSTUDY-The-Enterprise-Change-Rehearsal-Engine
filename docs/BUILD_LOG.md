@@ -47,3 +47,7 @@
 ## 2026-12-16 09:00 +05:30 — F1 Live Install & Capability Probe
 - Installed v3.0.0 onto Jira & Confluence on https://one-atlas-zajw.atlassian.net (Rovo-enabled demo site).
 - Verified inside real Jira (Apps -> Understudy): JIRA LIVE, LLM LIVE, TWG FALLBACK.
+
+## 2026-12-17 00:03 +05:30 — Live Jira Verification (v3.11.0) & Submission Pack
+- Live verified on `https://one-atlas-zajw.atlassian.net`: `JIRA LIVE`, `LLM LIVE`, `TWG FALLBACK`, `7/7` Truth claims `HOLDS` (incl. `CLSD-257` approval), Confluence `DEC-024` `rev 11` repair write-back, `Leadership`/`Sales Ops` `PASS`, `Support`/`On-call` `FAIL_MISSING`.
+- Created `docs/COST.md`, `docs/DEVPOST_SUBMISSION.md`, `docs/VIDEO_SHOTLIST.md`, and `docs/SCORECARD.md`.

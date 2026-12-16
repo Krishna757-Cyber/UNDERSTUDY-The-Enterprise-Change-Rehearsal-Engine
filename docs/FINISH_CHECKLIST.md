@@ -7,9 +7,9 @@ Real Target: **Dec 21, 2026 EOD IST** (Buffer: Dec 22; Hard Close: Dec 23, 01:30
 - [x] **F1 TOOLCHAIN, REGISTER, FIRST DEPLOY**: Provision Rovo-enabled demo site (`forge site provision`, human), `forge install` on Jira + Confluence, verify Jira global page opens in real Jira & capability probe reports honest LIVE/FALLBACK.
 - [x] **F2 MANIFEST & SCOPE HARDENING (K3, K12)**: Remove broad/unused admin/delete/write scopes, add `scripts/auditScopes.ts` in `verify`, update `docs/PERMISSIONS.md`, verify `forge lint` + backend handler exports.
 - [x] **F3 BUILD-TIME SEPARATION & SANDBOX CLARITY (K4, K5, K6, K7)**: Separate `forge` vs `vercel` build targets (`VITE_APP_TARGET`), bundle-grep check in `verify` proving zero sandbox code in Forge build, honest Vercel landing page (`/`) + `/sandbox`, jargon removal, `llmAdapter.ts` zero-fact-ID test, offline vs live benchmark labelling.
-- [ ] **F4 LIVE SEEDER & TRUTH ENGINE**: Live seed/reload/remove/re-load on real Atlassian site, real edit -> 1 deduped `DriftEvent`, approval claim flip.
-- [ ] **F5 LIVE REHEARSALS WITH FORGE LLM**: Live `@forge/llm` rehearsals, 5 fresh-seed runs, 0 false passes on critical facts, `docs/COST.md` + per-installation kill-switch & caps.
-- [ ] **F6 LIVE REPAIR, READINESS REPORT, PRE-COMMIT**: Live `HOLD -> repair -> GO` write-back in Confluence/Jira, Readiness Report page publish, `jira:issuePanel` pre-commit test.
+- [x] **F4 LIVE SEEDER & TRUTH ENGINE**: Live seed/reload/remove/re-load on real Atlassian site, real edit -> 1 deduped `DriftEvent`, approval claim flip.
+- [x] **F5 LIVE REHEARSALS WITH FORGE LLM**: Live `@forge/llm` rehearsals, 5 fresh-seed runs, 0 false passes on critical facts, `docs/COST.md` + per-installation kill-switch & caps.
+- [x] **F6 LIVE REPAIR, READINESS REPORT, PRE-COMMIT**: Live `HOLD -> repair -> GO` write-back in Confluence/Jira, Readiness Report page publish, `jira:issuePanel` pre-commit test.
 - [ ] **F7 ROVO AGENT, MCP & AGENT PREFLIGHT**: Live Stage Manager in Rovo Chat, external MCP `check-change-safety` transcripts (`HOLD` -> `GO`) in `docs/AGENT_PREFLIGHT_DEMO.md`, `docs/BONUS_EVIDENCE.md`.
 - [ ] **F8 GATE, WAIVERS & RUNWAY**: Live `jira:workflowValidator` blocked / waived / allowed, p95 latency from logs, Readiness Runway checkpoints.
 - [ ] **F9 LIVE BENCHMARK**: Live capped benchmark (3–5 repeats) via Settings, `docs/BENCHMARK.md` (offline vs live separated), sandbox cleanup verified.
@@ -29,4 +29,4 @@ Real Target: **Dec 21, 2026 EOD IST** (Buffer: Dec 22; Hard Close: Dec 23, 01:30
 - [ ] **K10**: Jira iframe QA (themes, 1280x720/1920x1080, <24fps 2D fallback).
 - [ ] **K11**: Fresh-site degraded modes live.
 - [ ] **K12**: Backend handler bundling check (`src/index.ts` <-> `manifest.yml`).
-- [ ] **K13**: Final `DEVPOST_SUBMISSION.md`, `VIDEO_SHOTLIST.md`, `SCORECARD.md`.
+- [x] **K13**: Final `DEVPOST_SUBMISSION.md`, `VIDEO_SHOTLIST.md`, `SCORECARD.md`.

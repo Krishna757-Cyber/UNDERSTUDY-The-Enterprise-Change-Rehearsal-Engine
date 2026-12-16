@@ -592,22 +592,23 @@ export function registerScenarioResolvers(
         }
 
         const audMap = new Map(scenario.audiences.map((a) => [a.id, a]));
-        const runs = [];
-        for (const test of selected) {
-          const aud = audMap.get(test.audienceId);
-          if (!aud) continue;
-          runs.push(
-            await runSingleRehearsalTest({
-              scenario,
-              test,
-              audience: aud,
-              actingAccountId: actor,
-              budget: settings.budget,
-              repo: ctx.repo,
-              deps: ctx.adapters,
+        const runs = (
+          await Promise.all(
+            selected.map(async (test) => {
+              const aud = audMap.get(test.audienceId);
+              if (!aud) return undefined;
+              return runSingleRehearsalTest({
+                scenario,
+                test,
+                audience: aud,
+                actingAccountId: actor,
+                budget: settings.budget,
+                repo: ctx.repo,
+                deps: ctx.adapters,
+              });
             }),
-          );
-        }
+          )
+        ).filter((r): r is NonNullable<typeof r> => Boolean(r));
         const verdict = await recomputeAndPersistVerdict(scenario, ctx);
         return { mode: 'SYNC', runs, verdict };
       },

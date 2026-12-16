@@ -204,21 +204,54 @@ export class ConfluenceRestAdapter implements ConfluencePort {
     storageBody: string;
     parentId?: string;
   }): Promise<ConfluencePageRecord> {
-    const res = await callWithRateLimitRetry(
-      () =>
-        api.asUser().requestConfluence(route`/wiki/api/v2/pages`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({
-            spaceId: input.spaceId,
-            status: 'current',
-            title: input.title,
-            ...(input.parentId ? { parentId: input.parentId } : {}),
-            body: { representation: 'storage', value: input.storageBody },
+    let res: Awaited<ReturnType<ReturnType<typeof api.asUser>['requestConfluence']>>;
+    try {
+      res = await callWithRateLimitRetry(
+        () =>
+          api.asUser().requestConfluence(route`/wiki/api/v2/pages`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+              spaceId: input.spaceId,
+              status: 'current',
+              title: input.title,
+              body: { representation: 'storage', value: input.storageBody },
+            }),
           }),
-        }),
-      `Confluence createPage ${input.title}`,
-    );
+        `Confluence createPage ${input.title}`,
+      );
+    } catch (err) {
+      const errText =
+        err instanceof Error
+          ? `${err.message} ${(err as { detail?: string }).detail ?? ''}`
+          : String(err);
+      if (errText.toLowerCase().includes('already exists')) {
+        const cleanTitle = input.title.replace(/"/g, '');
+        const hits = await this.searchCql(`title ~ "${cleanTitle}"`, 10).catch(() => []);
+        const exact = hits.find((h) => h.title === input.title) ?? hits[0];
+        if (exact) {
+          return this.getPage(exact.id);
+        }
+        const suffix = Date.now().toString(36).slice(-4);
+        const retryRes = await callWithRateLimitRetry(
+          () =>
+            api.asUser().requestConfluence(route`/wiki/api/v2/pages`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify({
+                spaceId: input.spaceId,
+                status: 'current',
+                title: `${input.title} (${suffix})`,
+                body: { representation: 'storage', value: input.storageBody },
+              }),
+            }),
+          `Confluence createPage retry ${input.title}`,
+        );
+        const retryJson = (await retryRes.json()) as { id: string };
+        return this.getPage(retryJson.id);
+      }
+      throw err;
+    }
     const created = (await res.json()) as RawConfluencePageV2;
     return this.getPage(String(created.id));
   }
